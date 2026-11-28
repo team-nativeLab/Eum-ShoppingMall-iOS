@@ -6,15 +6,20 @@ struct SearchNoResultsView: View {
     let onQuoteTap: () -> Void
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 40) {
-                emptyState
-                quotePrompt
+        // Figma A-06z: empty state 30 pt from the top, quote panel pinned 30 pt above the tab bar.
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: 0) {
+                    emptyState
+                    Spacer(minLength: 40)
+                    quotePrompt
+                }
+                .padding(.horizontal, EUMSpacing.homeContentInset)
+                .padding(.vertical, 30)
+                .frame(minHeight: proxy.size.height)
             }
-            .padding(.horizontal, EUMSpacing.homeContentInset)
-            .padding(.bottom, 32)
+            .scrollIndicators(.hidden)
         }
-        .scrollIndicators(.hidden)
     }
 
     private var emptyState: some View {
@@ -71,10 +76,8 @@ struct SearchNoResultsView: View {
 
             EUMButton(title: "견적 문의하기", kind: .secondary, size: .medium, action: onQuoteTap)
         }
-        .padding(20)
+        .padding(21)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(EUMColor.backgroundSubtleSwiftUI)
-        .overlay(RoundedRectangle(cornerRadius: EUMRadius.large).stroke(EUMColor.lineSwiftUI, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: EUMRadius.large))
+        .eumCardBackground(cornerRadius: EUMRadius.large)
     }
 }

@@ -25,6 +25,9 @@ enum EUMColor {
     /// Raw values used by the A-46~A-48 Figma frames (not bound to HF variables).
     static let placeholderMuted = UIColor(red: 160 / 255, green: 160 / 255, blue: 160 / 255, alpha: 1)
     static let dividerSoft = UIColor(red: 238 / 255, green: 238 / 255, blue: 238 / 255, alpha: 1)
+    /// Discounted price and its struck-through original (Figma ProductCard / CartItem).
+    static let salePrice = UIColor(red: 219 / 255, green: 33 / 255, blue: 41 / 255, alpha: 1)
+    static let strikePrice = UIColor(red: 122 / 255, green: 122 / 255, blue: 122 / 255, alpha: 1)
     static let danger = UIColor(red: 197 / 255, green: 34 / 255, blue: 31 / 255, alpha: 1)
     static let dangerBackground = UIColor(red: 255 / 255, green: 233 / 255, blue: 233 / 255, alpha: 1)
     static let warning = UIColor(red: 138 / 255, green: 90 / 255, blue: 0 / 255, alpha: 1)
@@ -56,6 +59,8 @@ enum EUMColor {
     static let textDisabledSwiftUI = Color(uiColor: textDisabled)
     static let placeholderMutedSwiftUI = Color(uiColor: placeholderMuted)
     static let dividerSoftSwiftUI = Color(uiColor: dividerSoft)
+    static let salePriceSwiftUI = Color(uiColor: salePrice)
+    static let strikePriceSwiftUI = Color(uiColor: strikePrice)
     static let dangerSwiftUI = Color(uiColor: danger)
     static let dangerBackgroundSwiftUI = Color(uiColor: dangerBackground)
     static let warningSwiftUI = Color(uiColor: warning)

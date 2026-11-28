@@ -231,7 +231,7 @@ struct SearchResultsView: View {
             .padding(.top, 8)
         }
         .scrollIndicators(.hidden)
-        .frame(height: 52)
+        .frame(height: 44)
     }
 
     private var resultsToolbar: some View {
@@ -301,6 +301,10 @@ struct SearchResultsView: View {
                     imageName: product.imageName,
                     isSoldOut: product.isSoldOut,
                     isPriceHidden: product.isPriceHidden,
+                    rating: product.rating,
+                    reviewCount: product.reviewCount,
+                    originalPrice: product.originalPrice,
+                    discountPercentage: product.discountPercentage,
                     hiddenPriceBadgeTitle: "견적 상품",
                     isFavorite: product.isFavorite,
                     onFavoriteTap: {
