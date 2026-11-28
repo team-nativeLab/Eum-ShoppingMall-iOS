@@ -316,11 +316,11 @@ final class ProductListNavigationUITests: XCTestCase {
         app.buttons["product-list-filter"].tap()
         XCTAssertTrue(app.buttons["product-filter-apply"].waitForExistence(timeout: 5))
 
-        app.buttons["재고 선택"].tap()
-        app.buttons["품절 상품"].tap()
+        app.buttons["높은 가격순"].tap()
+        XCTAssertTrue(app.buttons["높은 가격순"].isSelected)
         app.buttons["product-filter-apply"].tap()
 
-        XCTAssertTrue(app.staticTexts["총 1개"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["정렬: 높은 가격순"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["product-list-filter"].exists)
     }
 
@@ -334,10 +334,9 @@ final class ProductListNavigationUITests: XCTestCase {
         app.buttons["배송지 관리"].tap()
         app.buttons["배송지 추가"].tap()
         app.buttons["address-editor-search"].tap()
-        XCTAssertTrue(app.buttons["address-search-select"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["address-search-result-13529"].waitForExistence(timeout: 5))
 
-        app.buttons["address-search-result-06164"].tap()
-        app.buttons["address-search-select"].tap()
+        app.buttons["address-search-result-13529"].tap()
         XCTAssertTrue(app.buttons["address-editor-delivery-request"].waitForExistence(timeout: 5))
 
         app.buttons["address-editor-delivery-request"].tap()

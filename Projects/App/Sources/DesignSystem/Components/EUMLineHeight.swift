@@ -9,4 +9,10 @@ extension View {
         let extra = lineHeight - natural
         return lineSpacing(max(0, extra)).padding(.vertical, extra / 2)
     }
+
+    /// Figma `leading: normal` for Noto Sans KR renders at about 1.2 × the font size
+    /// (used by frames such as A-46~A-48 that do not set a fixed line height).
+    func eumNormalLineHeight(fontName: String, size: CGFloat) -> some View {
+        eumLineHeight(size * 1.2, fontName: fontName, size: size)
+    }
 }

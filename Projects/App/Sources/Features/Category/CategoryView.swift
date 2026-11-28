@@ -14,8 +14,8 @@ struct CategoryView: View {
     var onSelectTab: (EUMTabBar.Tab) -> Void
     var cartCount: Int
 
-    @State private var contentMode: ContentMode = .products
-    @State private var selectedBrandID: String?
+    @State private var contentMode: ContentMode = DebugLaunchState.matches("A-33", "A-34") ? .brands : .products
+    @State private var selectedBrandID: String? = DebugLaunchState.matches("A-34") ? "brand-a" : nil
     @State private var serverCategories: [HomeCategory]?
     @State private var categoryLoadFailed = false
 
@@ -100,7 +100,8 @@ struct CategoryView: View {
 
             ScrollViewReader { proxy in
                 ScrollView {
-                    VStack(spacing: 8) {
+                    // Figma A-03 keeps 8 pt around the segment strip; A-33 places it flush with the spotlight.
+                    VStack(spacing: contentMode == .products ? 8 : 0) {
                         contentModeSelector
 
                         if contentMode == .products {
@@ -113,7 +114,7 @@ struct CategoryView: View {
                             .id("brand-top")
                         }
                     }
-                    .padding(.top, 8)
+                    .padding(.top, contentMode == .products ? 8 : 0)
                     .padding(.bottom, 24)
                 }
                 .scrollIndicators(.hidden)
@@ -173,6 +174,8 @@ struct CategoryView: View {
                     .padding(.horizontal, EUMSpacing.homeContentInset)
                 }
             }
+            // Figma A-03: 8 pt between the all-products divider and the category rows.
+            .padding(.top, 8)
         }
     }
 
@@ -233,7 +236,7 @@ struct CategoryView: View {
                 .tracking(-0.07)
                 .foregroundStyle(isSelected ? EUMColor.inverseSwiftUI : Color(red: 72 / 255, green: 83 / 255, blue: 77 / 255))
                 .frame(maxWidth: .infinity)
-                .frame(height: 36)
+                .frame(height: 38)
                 .background {
                     if isSelected {
                         RoundedRectangle(cornerRadius: EUMRadius.medium)

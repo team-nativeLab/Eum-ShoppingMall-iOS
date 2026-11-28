@@ -2,7 +2,7 @@ import SwiftUI
 
 struct AddressEditorView: View {
     @StateObject private var viewModel: AddressEditorViewModel
-    @State private var isShowingAddressSearch = false
+    @State private var isShowingAddressSearch = DebugLaunchState.matches("A-46")
     @State private var isShowingDeliveryRequest = false
 
     let isEditing: Bool

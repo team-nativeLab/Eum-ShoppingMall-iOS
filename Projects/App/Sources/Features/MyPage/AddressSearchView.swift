@@ -3,6 +3,7 @@ import SwiftUI
 struct AddressSearchResult: Identifiable, Equatable {
     let postalCode: String
     let address: String
+    var jibunAddress = ""
 
     var id: String { postalCode + address }
 }
@@ -10,9 +11,9 @@ struct AddressSearchResult: Identifiable, Equatable {
 @MainActor
 final class AddressSearchViewModel: ObservableObject {
     static let mockResults = [
-        AddressSearchResult(postalCode: "06164", address: "서울특별시 강남구 테헤란로 427"),
-        AddressSearchResult(postalCode: "06173", address: "서울특별시 강남구 영동대로 513"),
-        AddressSearchResult(postalCode: "04524", address: "서울특별시 중구 세종대로 110")
+        AddressSearchResult(postalCode: "13529", address: "경기 성남시 분당구 판교역로 235", jibunAddress: "경기 성남시 분당구 백현동 532"),
+        AddressSearchResult(postalCode: "06236", address: "서울 강남구 테헤란로 152", jibunAddress: "서울 강남구 역삼동 737"),
+        AddressSearchResult(postalCode: "05551", address: "서울 송파구 올림픽로 300", jibunAddress: "서울 송파구 신천동 29")
     ]
 
     @Published var query = ""
@@ -21,8 +22,7 @@ final class AddressSearchViewModel: ObservableObject {
     @Published private(set) var hasSearched = false
 
     init() {
-        results = [Self.mockResults[0]]
-        selectedResult = Self.mockResults[0]
+        results = Self.mockResults
     }
 
     var noResultsMessage: String? {
@@ -40,8 +40,8 @@ final class AddressSearchViewModel: ObservableObject {
             return
         }
         results = Self.mockResults.filter { result in
-            let normalizedAddress = result.address.lowercased().filter { !$0.isWhitespace }
-            return normalizedAddress.contains(normalizedQuery) || result.postalCode.contains(normalizedQuery)
+            let searchable = (result.address + result.jibunAddress).lowercased().filter { !$0.isWhitespace }
+            return searchable.contains(normalizedQuery) || result.postalCode.contains(normalizedQuery)
         }
         selectedResult = results.first
     }
@@ -61,42 +61,36 @@ struct AddressSearchView: View {
         VStack(spacing: 0) {
             topBar
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    Text("도로명 또는 지번 주소를 입력해 주세요.")
+                VStack(alignment: .leading, spacing: 12) {
+                    searchField
+                    Text("예) 판교역로 235, 백현동 532")
                         .font(EUMTypography.captionRegular)
                         .foregroundStyle(EUMColor.text3SwiftUI)
-                    searchField
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("검색 결과")
-                            .font(EUMTypography.labelMedium)
-                            .foregroundStyle(EUMColor.text1SwiftUI)
-                        if let noResultsMessage = viewModel.noResultsMessage {
-                            Text(noResultsMessage)
-                                .font(EUMTypography.bodySmall)
-                                .foregroundStyle(EUMColor.text3SwiftUI)
-                                .frame(maxWidth: .infinity, minHeight: 80, alignment: .center)
-                                .accessibilityIdentifier("address-search-empty")
-                        } else {
-                            ForEach(viewModel.results) { result in
-                                resultRow(result)
-                            }
-                        }
+                        .eumNormalLineHeight(fontName: EUMFontName.regular, size: 12)
+                    if let noResultsMessage = viewModel.noResultsMessage {
+                        Text(noResultsMessage)
+                            .font(EUMTypography.bodySmall)
+                            .foregroundStyle(EUMColor.text3SwiftUI)
+                            .frame(maxWidth: .infinity, minHeight: 80, alignment: .center)
+                            .accessibilityIdentifier("address-search-empty")
+                    } else {
+                        resultList
                     }
                 }
                 .padding(.horizontal, 20)
-                .padding(.top, 22)
-                .padding(.bottom, 24)
+                .padding(.top, 16)
+                .padding(.bottom, 32)
             }
             .scrollIndicators(.hidden)
         }
         .background(EUMColor.backgroundSubtleSwiftUI.ignoresSafeArea())
-        .safeAreaInset(edge: .bottom, spacing: 0) { bottomAction }
     }
 
     private var topBar: some View {
         ZStack {
             Text("주소 검색")
                 .font(EUMTypography.labelLarge)
+                .tracking(-0.16)
                 .foregroundStyle(EUMColor.text1SwiftUI)
             HStack {
                 Button { dismiss() } label: {
@@ -109,82 +103,70 @@ struct AddressSearchView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("배송지 편집으로 돌아가기")
                 Spacer()
-                Color.clear.frame(width: 44, height: 44)
             }
             .padding(.horizontal, 8)
         }
         .frame(height: 56)
         .background(EUMColor.backgroundSubtleSwiftUI)
-        .overlay(alignment: .bottom) { EUMColor.lineSwiftUI.frame(height: 1) }
     }
 
     private var searchField: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("주소 검색")
-                .font(EUMTypography.labelMedium)
-                .foregroundStyle(EUMColor.text1SwiftUI)
-            TextField("예: 테헤란로 427", text: $viewModel.query, prompt: Text("예: 테헤란로 427").foregroundColor(EUMColor.text3SwiftUI))
-                .font(EUMTypography.bodyMedium)
-                .foregroundStyle(EUMColor.text1SwiftUI)
-                .padding(.horizontal, 13)
-                .frame(height: 50)
-                .background(EUMColor.backgroundSwiftUI, in: RoundedRectangle(cornerRadius: EUMRadius.button))
-                .overlay {
-                    RoundedRectangle(cornerRadius: EUMRadius.button)
-                        .stroke(EUMColor.lineSwiftUI, lineWidth: 1)
-                }
-                .submitLabel(.search)
-                .onSubmit(viewModel.search)
-                .accessibilityIdentifier("address-search-query")
+        TextField(
+            "도로명, 건물명, 지번으로 검색",
+            text: $viewModel.query,
+            prompt: Text("도로명, 건물명, 지번으로 검색").foregroundColor(EUMColor.placeholderMutedSwiftUI)
+        )
+        .font(EUMTypography.bodySmall)
+        .foregroundStyle(EUMColor.text1SwiftUI)
+        .padding(.horizontal, 14)
+        .frame(height: 50)
+        .background(EUMColor.backgroundSwiftUI, in: RoundedRectangle(cornerRadius: EUMRadius.button))
+        .overlay {
+            RoundedRectangle(cornerRadius: EUMRadius.button)
+                .strokeBorder(EUMColor.lineSwiftUI, lineWidth: 1)
         }
+        .submitLabel(.search)
+        .onSubmit(viewModel.search)
+        .onChange(of: viewModel.query) { _, _ in viewModel.search() }
+        .accessibilityIdentifier("address-search-query")
+    }
+
+    private var resultList: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(viewModel.results.enumerated()), id: \.element.id) { index, result in
+                if index > 0 {
+                    Rectangle().fill(EUMColor.dividerSoftSwiftUI).frame(height: 1)
+                }
+                resultRow(result)
+            }
+        }
+        .padding(.horizontal, 16)
+        .background(EUMColor.backgroundSwiftUI, in: RoundedRectangle(cornerRadius: EUMRadius.button))
     }
 
     private func resultRow(_ result: AddressSearchResult) -> some View {
-        let isSelected = viewModel.selectedResult == result
-        return Button { viewModel.select(result) } label: {
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(result.address)
-                        .font(EUMTypography.bodyMedium)
-                        .foregroundStyle(EUMColor.text1SwiftUI)
-                    Text("우편번호 \(result.postalCode)")
+        Button {
+            viewModel.select(result)
+            onSelect(result)
+            dismiss()
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(result.address)
+                    .font(EUMTypography.labelMedium)
+                    .foregroundStyle(EUMColor.text1SwiftUI)
+                    .eumNormalLineHeight(fontName: EUMFontName.medium, size: 14)
+                if !result.jibunAddress.isEmpty {
+                    Text("[지번] \(result.jibunAddress)")
                         .font(EUMTypography.captionRegular)
                         .foregroundStyle(EUMColor.text3SwiftUI)
-                }
-                Spacer(minLength: 0)
-                if isSelected {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(EUMColor.text1SwiftUI)
-                        .accessibilityHidden(true)
+                        .eumNormalLineHeight(fontName: EUMFontName.regular, size: 12)
                 }
             }
-            .padding(.horizontal, 13)
-            .frame(minHeight: 50)
+            .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(EUMColor.backgroundSwiftUI, in: RoundedRectangle(cornerRadius: EUMRadius.button))
-            .overlay {
-                RoundedRectangle(cornerRadius: EUMRadius.button)
-                    .stroke(EUMColor.lineSwiftUI, lineWidth: 1)
-            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("address-search-result-\(result.postalCode)")
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
-    private var bottomAction: some View {
-        EUMButton(title: "주소 선택", size: .large) {
-            guard let selectedResult = viewModel.selectedResult else { return }
-            onSelect(selectedResult)
-            dismiss()
-        }
-        .disabled(viewModel.selectedResult == nil)
-        .accessibilityIdentifier("address-search-select")
-        .padding(.horizontal, 20)
-        .padding(.top, 12)
-        .padding(.bottom, 8)
-        .background(EUMColor.backgroundSwiftUI)
     }
 }

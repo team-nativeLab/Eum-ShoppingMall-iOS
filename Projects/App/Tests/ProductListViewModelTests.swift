@@ -5,16 +5,16 @@ import XCTest
 final class ProductListViewModelTests: XCTestCase {
     func testFilterCombinesBrandPriceShippingAndStockConditions() {
         let products = [
-            product(id: "match", amount: 80_000, brand: "브랜드 A", shipping: .fast, soldOut: false),
-            product(id: "price", amount: 150_000, brand: "브랜드 A", shipping: .fast, soldOut: false),
-            product(id: "brand", amount: 80_000, brand: "브랜드 B", shipping: .fast, soldOut: false),
-            product(id: "shipping", amount: 80_000, brand: "브랜드 A", shipping: .free, soldOut: false),
-            product(id: "sold-out", amount: 80_000, brand: "브랜드 A", shipping: .fast, soldOut: true)
+            product(id: "match", amount: 8_000, brand: "브랜드 A", shipping: .fast, soldOut: false),
+            product(id: "price", amount: 15_000, brand: "브랜드 A", shipping: .fast, soldOut: false),
+            product(id: "brand", amount: 8_000, brand: "브랜드 B", shipping: .fast, soldOut: false),
+            product(id: "shipping", amount: 8_000, brand: "브랜드 A", shipping: .free, soldOut: false),
+            product(id: "sold-out", amount: 8_000, brand: "브랜드 A", shipping: .fast, soldOut: true)
         ]
         let viewModel = ProductListViewModel(products: products)
 
         viewModel.applyFilter(ProductListFilter(
-            priceRange: .under100Thousand,
+            priceRange: .under10Thousand,
             brand: "브랜드 A",
             shippingType: .fast,
             stock: .inStock
@@ -44,6 +44,24 @@ final class ProductListViewModelTests: XCTestCase {
         viewModel.applyFilter(ProductListFilter(brand: "브랜드 B"))
 
         XCTAssertTrue(viewModel.sortedProducts.isEmpty)
+    }
+
+    func testApplyingFilterUpdatesCategoryAndSortOrder() {
+        let viewModel = ProductListViewModel(products: [
+            product(id: "cheap", amount: 5_000, brand: "브랜드 A", shipping: .standard, soldOut: false),
+            product(id: "mid", amount: 20_000, brand: "브랜드 A", shipping: .standard, soldOut: false),
+            product(id: "expensive", amount: 40_000, brand: "브랜드 A", shipping: .standard, soldOut: false)
+        ])
+
+        viewModel.applyFilter(ProductListFilter(category: "안전모", priceRange: nil, sort: .priceDescending))
+
+        XCTAssertEqual(viewModel.selectedCategory, "안전모")
+        XCTAssertEqual(viewModel.sortOption, .priceDescending)
+        XCTAssertEqual(viewModel.sortedProducts.map(\.id), ["expensive", "mid", "cheap"])
+        XCTAssertEqual(viewModel.editableFilter.sort, .priceDescending)
+
+        viewModel.applyFilter(ProductListFilter(priceRange: .from10To30Thousand))
+        XCTAssertEqual(viewModel.sortedProducts.map(\.id), ["mid"])
     }
 
     private func product(
