@@ -5,7 +5,7 @@ struct CustomerCenterView: View {
     let onBack: () -> Void
     let onCall: () -> Void
     let onContact: () -> Void
-    @State private var isShowingFAQSearchResults = false
+    @State private var isShowingFAQSearchResults = DebugLaunchState.matches("A-42r", "A-42z")
 
     init(
         viewModel: CustomerCenterViewModel = CustomerCenterViewModel(),

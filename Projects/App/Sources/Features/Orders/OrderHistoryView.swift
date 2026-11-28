@@ -22,6 +22,7 @@ struct OrderHistoryView: View {
         onTrackDelivery: @escaping (OrderHistoryItem) -> Void,
         onReorder: @escaping (OrderHistoryItem) -> Void
     ) {
+        let orders = AccountSampleData.isEmpty ? [] : orders
         _viewModel = StateObject(wrappedValue: OrderHistoryViewModel(orders: orders, initialStatus: initialStatus))
         self.onBack = onBack
         self.onCancelReturn = onCancelReturn

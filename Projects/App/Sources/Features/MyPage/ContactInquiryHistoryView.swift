@@ -97,7 +97,7 @@ struct ContactInquiryHistoryView: View {
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(spacing: 0) {
-                Image("SearchEmpty")
+                Image("FavoritesEmpty")
                     .resizable()
                     .scaledToFit()
                     .frame(width: 28, height: 28)

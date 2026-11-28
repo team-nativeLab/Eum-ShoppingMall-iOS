@@ -5,7 +5,7 @@ struct SignUpView: View {
     @State private var presentedMessage: String?
     @State private var isShowingTermsModal = DebugLaunchState.matches("A-39")
     @State private var isShowingPrivacyConsent = DebugLaunchState.matches("A-39p")
-    @State private var isShowingMarketingConsent = false
+    @State private var isShowingMarketingConsent = DebugLaunchState.matches("A-56")
     let onBack: () -> Void
 
     var body: some View {
@@ -157,7 +157,12 @@ struct SignUpView: View {
     }
 
     private var nameField: some View {
-        EUMTextField(title: "이름 *", placeholder: "이름을 입력해 주세요", text: $viewModel.name)
+        // Figma A-14b labels the contact person for business members.
+        EUMTextField(
+            title: viewModel.isBusinessMember ? "담당자명 *" : "이름 *",
+            placeholder: "이름을 입력해 주세요",
+            text: $viewModel.name
+        )
             .textContentType(.name)
     }
 

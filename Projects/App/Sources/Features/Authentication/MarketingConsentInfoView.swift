@@ -52,14 +52,13 @@ struct MarketingConsentInfoView: View {
     }
 
     private var topBar: some View {
-        EUMBackTopBar(
-            title: "마케팅 수신 동의",
+        // Figma A-56 uses the leading-title header shared by the A-43~A-57 frames.
+        EUMLeadingTitleTopBar(
+            title: "마케팅 정보 수신 동의",
             backAccessibilityLabel: "마케팅 수신 동의 닫기",
             backAccessibilityIdentifier: "marketing-consent-back",
             onBack: onClose
-        ) {
-            Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
-        }
+        )
     }
 }
 

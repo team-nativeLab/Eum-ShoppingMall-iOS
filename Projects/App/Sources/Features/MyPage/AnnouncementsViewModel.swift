@@ -15,7 +15,7 @@ struct AnnouncementItem: Identifiable, Equatable {
 struct AnnouncementsViewModel {
     let announcements: [AnnouncementItem]
 
-    init(announcements: [AnnouncementItem] = Self.mockAnnouncements) {
+    init(announcements: [AnnouncementItem] = DebugLaunchState.matches("A-40z") ? [] : Self.mockAnnouncements) {
         self.announcements = announcements
     }
 

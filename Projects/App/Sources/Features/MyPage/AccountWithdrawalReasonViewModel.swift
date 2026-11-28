@@ -8,6 +8,13 @@ struct WithdrawalReasonOption: Identifiable, Equatable {
 
 @MainActor
 final class AccountWithdrawalReasonViewModel: ObservableObject {
+    init() {
+        if DebugLaunchState.matches("A-26r-pw") {
+            password = "password1"
+            isPasswordInvalid = true
+        }
+    }
+
     private let mockValidPassword = "password"
 
     @Published var selectedReasonID = "other"

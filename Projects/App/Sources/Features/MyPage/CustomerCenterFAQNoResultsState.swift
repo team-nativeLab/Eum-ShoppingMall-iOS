@@ -41,6 +41,5 @@ struct CustomerCenterFAQNoResultsState: View {
         }
         .padding(.vertical, 32)
         .frame(maxWidth: .infinity)
-        .background(EUMColor.backgroundSwiftUI)
     }
 }

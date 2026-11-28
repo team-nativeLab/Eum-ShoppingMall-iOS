@@ -2,6 +2,10 @@ import SwiftUI
 
 @MainActor
 final class SignUpViewModel: ObservableObject {
+    init() {
+        if DebugLaunchState.matches("A-14b") { selectMemberType(isBusiness: true) }
+    }
+
     @Published var email = "" {
         didSet {
             isEmailChecked = false

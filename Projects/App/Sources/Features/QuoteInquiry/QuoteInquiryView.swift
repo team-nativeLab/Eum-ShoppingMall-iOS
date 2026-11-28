@@ -7,7 +7,7 @@ struct QuoteInquiryView: View {
     @State private var isFileImporterPresented = false
     @State private var isDatePickerPresented = false
     @State private var selectedDate = Date()
-    @State private var isSubmitted = false
+    @State private var isSubmitted = DebugLaunchState.matches("A-15d")
     @State private var isShowingPrivacyConsent = false
     let onBack: () -> Void
     let onViewInquiries: () -> Void

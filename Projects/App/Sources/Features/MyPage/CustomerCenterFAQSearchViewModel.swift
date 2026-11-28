@@ -10,7 +10,7 @@ struct CustomerCenterFAQSearchViewModel {
     let resultCountTitle = "검색 결과 00건"
     let results: [CustomerCenterFAQSearchResult]
 
-    init(query: String = "배송") {
+    init(query: String = DebugLaunchState.matches("A-42z") ? "검색어" : "배송") {
         self.query = query
         results = Self.sampleResults
     }
