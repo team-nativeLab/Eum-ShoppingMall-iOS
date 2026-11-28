@@ -55,4 +55,35 @@ final class SearchResultsViewModelTests: XCTestCase {
             )
         }
     }
+
+    @MainActor
+    func testServerSearchReplacesResultsAndFlagsEmpty() async {
+        var queries: [String] = []
+        let viewModel = SearchResultsViewModel(products: [], searchQuery: "안전모") { query in
+            queries.append(query)
+            let match = HomeProduct(
+                id: "p1", title: "세이프가드 ABS 안전모", price: "₩18,000", imageName: nil,
+                isFavorite: false, isSoldOut: false, isPriceHidden: false
+            )
+            return query == "안전모" ? [match] : []
+        }
+
+        await viewModel.search(" 안전모 ")
+        XCTAssertEqual(viewModel.products.map(\.id), ["p1"])
+        XCTAssertFalse(viewModel.hasNoResults)
+
+        await viewModel.search("없는 상품")
+        XCTAssertTrue(viewModel.products.isEmpty)
+        XCTAssertTrue(viewModel.hasNoResults)
+        XCTAssertEqual(queries, ["안전모", "없는 상품"])
+    }
+
+    @MainActor
+    func testServerSearchFailureKeepsCurrentResults() async {
+        let viewModel = SearchResultsViewModel(products: [], searchQuery: "안전모") { _ in throw URLError(.timedOut) }
+
+        await viewModel.search("안전모")
+
+        XCTAssertFalse(viewModel.hasNoResults)
+    }
 }

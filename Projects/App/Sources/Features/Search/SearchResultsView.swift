@@ -26,7 +26,16 @@ final class SearchResultsViewModel: ObservableObject {
     @Published private(set) var products: [HomeProduct]
     @Published private(set) var hasNoResults: Bool
 
-    init(products: [HomeProduct], searchQuery: String = "안전모") {
+    /// Server search; nil for local sample runs (UI tests, previews, Figma capture).
+    private let searchProducts: ((String) async throws -> [HomeProduct])?
+
+    init(
+        products: [HomeProduct],
+        searchQuery: String = "안전모",
+        searchProducts: ((String) async throws -> [HomeProduct])? = nil
+    ) {
+        self.searchProducts = searchProducts ?? (CatalogRepository.usesLocalSamples
+            ? nil : { try await CatalogRepository().search(query: $0) })
         hasNoResults = Self.isEmptyResultQuery(searchQuery)
         self.products = Array(products.prefix(4).enumerated()).map { index, product in
             HomeProduct(
@@ -43,6 +52,18 @@ final class SearchResultsViewModel: ObservableObject {
 
     func updateSearchQuery(_ query: String) {
         hasNoResults = Self.isEmptyResultQuery(query)
+    }
+
+    /// Runs the search on the server when connected; sample runs keep the local mock results.
+    func search(_ query: String) async {
+        guard let searchProducts else {
+            updateSearchQuery(query)
+            return
+        }
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let results = try? await searchProducts(trimmed) else { return }
+        products = results
+        hasNoResults = results.isEmpty
     }
 
     var visibleProducts: [HomeProduct] {
@@ -121,6 +142,7 @@ struct SearchResultsView: View {
             EUMTabBar(selectedTab: .search, cartCount: cartCount, onSelect: onSelectTab)
         }
         .background(EUMColor.backgroundSubtleSwiftUI.ignoresSafeArea())
+        .task { await viewModel.search(searchText) }
     }
 
     private var topBar: some View {
@@ -148,7 +170,7 @@ struct SearchResultsView: View {
                     .tracking(-0.075)
                     .foregroundStyle(EUMColor.text1SwiftUI)
                     .submitLabel(.search)
-                    .onSubmit { viewModel.updateSearchQuery(searchText) }
+                    .onSubmit { Task { await viewModel.search(searchText) } }
                     .accessibilityLabel("검색어")
 
                 Button {
