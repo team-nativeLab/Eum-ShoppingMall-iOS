@@ -10,7 +10,7 @@ struct TermsView: View {
     @State private var version: Version
     let onBack: () -> Void
 
-    @State private var isShowingVersionPicker = false
+    @State private var isShowingVersionPicker = DebugLaunchState.matches("A-36v")
     @State private var showsUnavailableVersion = false
 
     init(version: Version, onBack: @escaping () -> Void) {
@@ -101,7 +101,7 @@ struct TermsView: View {
     }
 
     private var documentHeader: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Text("시행일 \(TermsDocument.effectiveDate)")
                     .font(EUMTypography.captionMedium)
@@ -131,12 +131,13 @@ struct TermsView: View {
                 }
                 .buttonStyle(.plain)
             }
-
+        }
+        .padding(.bottom, 20)
+        .overlay(alignment: .bottom) {
             Rectangle()
                 .fill(EUMColor.lineSwiftUI)
                 .frame(height: 1)
         }
-        .padding(.bottom, 20)
     }
 
     @ViewBuilder
@@ -164,8 +165,7 @@ struct TermsView: View {
                     .font(EUMTypography.bodySmall)
                     .tracking(-0.07)
                     .foregroundStyle(EUMColor.text2SwiftUI)
-                    .lineSpacing(3)
-                    .padding(.bottom, 3)
+                    .eumLineHeight(20, fontName: EUMFontName.regular, size: 14)
                     .fixedSize(horizontal: false, vertical: true)
                 }
                 .buttonStyle(.plain)
@@ -243,8 +243,7 @@ struct TermsView: View {
                         .font(EUMTypography.heading3)
                         .tracking(-0.27)
                         .foregroundStyle(EUMColor.text1SwiftUI)
-                        .lineSpacing(4)
-                        .padding(.bottom, 4)
+                        .eumLineHeight(26, fontName: EUMFontName.bold, size: 18)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 8)
 
@@ -259,8 +258,7 @@ struct TermsView: View {
                     .font(EUMTypography.heading3)
                     .tracking(-0.27)
                     .foregroundStyle(EUMColor.text1SwiftUI)
-                    .lineSpacing(4)
-                    .padding(.bottom, 4)
+                    .eumLineHeight(26, fontName: EUMFontName.bold, size: 18)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 8)
 
@@ -281,16 +279,14 @@ struct TermsView: View {
                 .font(EUMTypography.labelLarge)
                 .tracking(-0.16)
                 .foregroundStyle(EUMColor.text1SwiftUI)
-                .lineSpacing(4)
-                .padding(.bottom, 4)
+                .eumLineHeight(26, fontName: EUMFontName.medium, size: 16)
                 .fixedSize(horizontal: false, vertical: true)
 
             Text(TermsDocument.articleBody)
                 .font(EUMTypography.bodyMedium)
                 .tracking(-0.075)
                 .foregroundStyle(EUMColor.text2SwiftUI)
-                .lineSpacing(6)
-                .padding(.bottom, 6)
+                .eumLineHeight(24, fontName: EUMFontName.regular, size: 15)
                 .fixedSize(horizontal: false, vertical: true)
 
             if article.includesSampleItems {
@@ -308,8 +304,7 @@ struct TermsView: View {
 
     private func sampleItemText(_ copy: String) -> some View {
         Text(copy)
-            .lineSpacing(6)
-            .padding(.bottom, 6)
+            .eumLineHeight(24, fontName: EUMFontName.regular, size: 15)
             .fixedSize(horizontal: false, vertical: true)
     }
 }

@@ -31,7 +31,8 @@ enum DebugScreenLaunch {
         "A-31d", "A-43-inquiry", "A-44", "A-50", "A-51", "A-51-withdrawn", "A-52", "A-53", "A-54-reject",
         "reviews", "review-write",
         "A-14", "A-27", "A-27r", "A-27z", "A-28", "A-28n", "A-28d",
-        "A-09c", "A-09c-p", "A-09t", "A-09t-in"
+        "A-09c", "A-09c-p", "A-09t", "A-09t-in",
+        "A-35g", "A-35p", "A-35t", "A-35l", "A-36o", "A-36u", "A-36v", "A-39", "A-39p"
     ]
 
     /// Receipt states for A-09c, A-09c-p, A-09t and A-09t-in (Figma shows bank transfer selected).
@@ -97,7 +98,7 @@ enum DebugScreenLaunch {
         case "A-11": return [.tab(.account)]
         case "A-11g": return [.guestTab(.account)]
         case "A-12": return [.drawer]
-        case "A-13", "A-14", "A-27", "A-27r", "A-27z", "A-28", "A-28n", "A-28d": return [.route(.authentication)]
+        case "A-13", "A-14", "A-27", "A-27r", "A-27z", "A-28", "A-28n", "A-28d", "A-39", "A-39p": return [.route(.authentication)]
         case "A-15": return [.route(.quoteInquiry(nil))]
         case "A-16": return [.route(.orderHistory())]
         case "A-17": return order.map { [.route(.orderDetail($0))] }
@@ -122,8 +123,9 @@ enum DebugScreenLaunch {
         case "A-26d": return [.route(.accountWithdrawalComplete)]
         case "A-31": return [.route(.accountCollection(.contactHistory))]
         case "A-32": return [.route(.accountCollection(.notifications))]
-        case "A-35": return [.route(.settings)]
-        case "A-36": return [.route(.terms)]
+        case "A-35", "A-35p", "A-35t", "A-35l": return [.route(.settings)]
+        case "A-35g": return [.guestTab(.account), .route(.settings)]
+        case "A-36", "A-36o", "A-36u", "A-36v": return [.route(.terms)]
         case "A-37": return [.route(.privacyPolicy)]
         case "A-38": return [.route(.usageGuide)]
         case "A-40": return [.route(.announcements)]

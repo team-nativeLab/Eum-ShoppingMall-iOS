@@ -3,8 +3,8 @@ import SwiftUI
 struct SignUpView: View {
     @StateObject private var viewModel = SignUpViewModel()
     @State private var presentedMessage: String?
-    @State private var isShowingTermsModal = false
-    @State private var isShowingPrivacyConsent = false
+    @State private var isShowingTermsModal = DebugLaunchState.matches("A-39")
+    @State private var isShowingPrivacyConsent = DebugLaunchState.matches("A-39p")
     @State private var isShowingMarketingConsent = false
     let onBack: () -> Void
 

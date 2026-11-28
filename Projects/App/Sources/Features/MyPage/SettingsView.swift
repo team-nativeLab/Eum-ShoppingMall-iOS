@@ -3,7 +3,7 @@ import UIKit
 
 struct SettingsView: View {
     @StateObject private var viewModel = SettingsViewModel()
-    @State private var isShowingLogoutConfirmation = false
+    @State private var isShowingLogoutConfirmation = DebugLaunchState.matches("A-35l")
     @Environment(\.scenePhase) private var scenePhase
 
     let isGuestAccount: Bool
@@ -116,7 +116,8 @@ struct SettingsView: View {
                 SettingsToggleRow(
                     title: "야간 혜택 알림 (21시~8시)",
                     subtitle: "마케팅 앱 푸시를 켜야 받을 수 있습니다.",
-                    isOn: marketingBinding(for: .nightBenefits)
+                    isOn: marketingBinding(for: .nightBenefits),
+                    isEnabled: viewModel.marketingAppPushEnabled
                 )
             }
         } footer: {
@@ -124,7 +125,6 @@ struct SettingsView: View {
                 .font(EUMTypography.captionRegular)
                 .foregroundStyle(EUMColor.text3SwiftUI)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 12)
         }
     }
 

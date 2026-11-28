@@ -111,7 +111,8 @@ struct SettingsToggleRow: View {
             .frame(height: subtitle == nil ? 26 : 44, alignment: .center)
         }
         .toggleStyle(SettingsSwitchToggleStyle(title: title, isEnabled: isEnabled))
-        .disabled(!isEnabled)
+        // Figma keeps the label at full contrast and only fades the switch, so avoid `.disabled` dimming.
+        .allowsHitTesting(isEnabled)
         .frame(height: subtitle == nil ? 60 : 72)
         .overlay(alignment: .bottom) {
             if showsDivider {

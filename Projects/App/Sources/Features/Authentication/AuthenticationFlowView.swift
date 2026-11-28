@@ -21,7 +21,7 @@ struct AuthenticationFlowView: View {
     private static var initialScreen: Screen {
         #if DEBUG
         switch DebugScreenLaunch.requestedCode() {
-        case "A-14": return .signUp
+        case "A-14", "A-39", "A-39p": return .signUp
         case "A-27": return .emailLookup
         case "A-27r": return .emailLookupResult("exam***@email.com")
         case "A-27z": return .emailLookupEmpty
