@@ -44,6 +44,14 @@ struct CatalogRepository {
             }
     }
 
+    /// Keyword search over `/api/v1/products?q=`.
+    func search(query: String) async throws -> [HomeProduct] {
+        guard let catalog else { throw APIClientError.missingBaseURL }
+        var request = APICatalogProductQuery()
+        request.query = query
+        return try await catalog.products(request).content.map(HomeProduct.init(summary:))
+    }
+
     func products(categoryID: String) async throws -> [HomeProduct] {
         guard let catalog else { throw APIClientError.missingBaseURL }
         var query = APICatalogProductQuery()
