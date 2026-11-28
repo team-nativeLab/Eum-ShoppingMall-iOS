@@ -36,7 +36,6 @@ struct BrandDirectoryView: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 20, height: 20)
-                    .rotationEffect(.degrees(-90))
                     .foregroundStyle(EUMColor.inverseSwiftUI)
             }
             .padding(.horizontal, 20)
@@ -64,7 +63,7 @@ struct BrandDirectoryView: View {
                     .accessibilityLabel("브랜드 검색")
             }
             .padding(.horizontal, 12)
-            .frame(height: 40)
+            .frame(height: 44)
             .background(EUMColor.surfaceSwiftUI, in: Capsule())
 
             Button {
@@ -72,7 +71,7 @@ struct BrandDirectoryView: View {
             } label: {
                 Image(systemName: "arrow.up.arrow.down")
                     .foregroundStyle(EUMColor.text1SwiftUI)
-                    .frame(width: 40, height: 40)
+                    .frame(width: 44, height: 44)
                     .background(EUMColor.backgroundSwiftUI, in: RoundedRectangle(cornerRadius: EUMRadius.button))
                     .overlay(RoundedRectangle(cornerRadius: EUMRadius.button).stroke(EUMColor.lineStrongSwiftUI, lineWidth: 1))
             }
@@ -80,24 +79,31 @@ struct BrandDirectoryView: View {
             .accessibilityLabel(viewModel.isAscending ? "가나다순 정렬" : "역순 정렬")
         }
         .padding(.horizontal, EUMSpacing.homeContentInset)
-        .padding(.vertical, 12)
+        .padding(.top, 16)
+        .padding(.bottom, 12)
     }
 
     private var indexSelector: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 4) {
-                ForEach(viewModel.languages) { language in
-                    indexButton(language.rawValue, isLanguage: true)
+            HStack(spacing: 8) {
+                // Figma HF/Segmented: language toggle in an outlined track.
+                HStack(spacing: 0) {
+                    ForEach(viewModel.languages) { language in
+                        indexButton(language.rawValue, isLanguage: true)
+                    }
                 }
-                ForEach(viewModel.indexKeys, id: \.self) { key in
-                    indexButton(key, isLanguage: false)
+                .eumSegmentTrack()
+                HStack(spacing: 8) {
+                    ForEach(viewModel.indexKeys, id: \.self) { key in
+                        indexButton(key, isLanguage: false)
+                    }
                 }
             }
             .padding(.horizontal, EUMSpacing.homeContentInset)
         }
         .scrollIndicators(.hidden)
-        .frame(height: 48)
-        .overlay(alignment: .bottom) { Rectangle().fill(EUMColor.lineSwiftUI).frame(height: 1) }
+        .frame(height: 46)
+        .padding(.bottom, 13)
     }
 
     private func indexButton(_ title: String, isLanguage: Bool) -> some View {
@@ -117,13 +123,13 @@ struct BrandDirectoryView: View {
             Text(title)
                 .font(title.count > 1 ? EUMTypography.labelExtraSmall : EUMTypography.labelLarge)
                 .foregroundStyle(indexTextColor(title, isSelected: isSelected, isLanguage: isLanguage))
-                .frame(minWidth: title == "전체" ? 40 : 36, minHeight: 36)
+                .frame(minWidth: isLanguage ? 52 : (title == "전체" ? 56 : 40), minHeight: isLanguage ? 38 : 36)
                 .padding(.horizontal, title.count > 1 ? 4 : 0)
                 .background {
                     if isSelected && !isLanguage {
                         Capsule().fill(EUMColor.text1SwiftUI)
                     } else if isSelected {
-                        RoundedRectangle(cornerRadius: EUMRadius.medium).fill(EUMColor.surfaceSwiftUI)
+                        RoundedRectangle(cornerRadius: EUMRadius.medium).fill(EUMColor.text1SwiftUI)
                     }
                 }
                 .contentShape(Rectangle())
@@ -135,13 +141,13 @@ struct BrandDirectoryView: View {
 
     private func indexTextColor(_ title: String, isSelected: Bool, isLanguage: Bool) -> Color {
         if isSelected {
-            return isLanguage ? EUMColor.text1SwiftUI : EUMColor.inverseSwiftUI
+            return EUMColor.inverseSwiftUI
         }
         return isLanguage || viewModel.hasBrands(for: title) ? EUMColor.text2SwiftUI : EUMColor.textDisabledSwiftUI
     }
 
     private var brandGroups: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 32) {
             if viewModel.filteredBrands.isEmpty {
                 Text("검색 결과가 없습니다.")
                     .font(EUMTypography.bodySmall)
@@ -154,23 +160,27 @@ struct BrandDirectoryView: View {
             }
         }
         .padding(.horizontal, EUMSpacing.homeContentInset)
-        .padding(.top, 8)
+        .padding(.top, 24)
     }
 
     private func brandSection(_ section: String) -> some View {
         let sectionBrands = viewModel.brands(in: section)
         return VStack(spacing: 0) {
-            HStack(spacing: 6) {
+            HStack(alignment: .top, spacing: 8) {
                 Text(section)
-                    .font(EUMTypography.labelLarge)
+                    .font(.custom(EUMFontName.bold, size: 20, relativeTo: .title3))
                     .foregroundStyle(EUMColor.text1SwiftUI)
+                    .eumLineHeight(30, fontName: EUMFontName.bold, size: 20)
                 Text("00개")
                     .font(EUMTypography.captionRegular)
                     .foregroundStyle(EUMColor.text3SwiftUI)
+                    .eumLineHeight(16, fontName: EUMFontName.regular, size: 12)
+                    .padding(.top, 11)
                 Spacer()
             }
-            .frame(height: 40, alignment: .bottomLeading)
+            .frame(height: 38, alignment: .topLeading)
             Rectangle().fill(EUMColor.lineStrongSwiftUI).frame(height: 1)
+                .padding(.bottom, 8)
             ForEach(sectionBrands) { brand in
                 brandRow(brand)
             }
@@ -194,7 +204,6 @@ struct BrandDirectoryView: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 20, height: 20)
-                    .rotationEffect(.degrees(-90))
                     .foregroundStyle(EUMColor.text3SwiftUI)
             }
             .frame(height: 72)

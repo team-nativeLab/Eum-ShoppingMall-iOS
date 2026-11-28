@@ -1,21 +1,20 @@
 import SwiftUI
 
 struct ProductListFilter: Equatable {
+    /// Figma A-48 price chips. No chip selected means every price.
     enum PriceRange: String, CaseIterable, Identifiable {
-        case all = "전체"
-        case under100Thousand = "10만 원 미만"
-        case from100To500Thousand = "10만 원 이상 50만 원 미만"
-        case over500Thousand = "50만 원 이상"
+        case under10Thousand = "1만원 미만"
+        case from10To30Thousand = "1~3만원"
+        case over30Thousand = "3만원 이상"
 
         var id: String { rawValue }
 
         func includes(_ amount: Int?) -> Bool {
-            guard let amount, self != .all else { return true }
+            guard let amount else { return true }
             switch self {
-            case .all: return true
-            case .under100Thousand: return amount < 100_000
-            case .from100To500Thousand: return (100_000..<500_000).contains(amount)
-            case .over500Thousand: return amount >= 500_000
+            case .under10Thousand: return amount < 10_000
+            case .from10To30Thousand: return (10_000..<30_000).contains(amount)
+            case .over30Thousand: return amount >= 30_000
             }
         }
     }
@@ -28,15 +27,15 @@ struct ProductListFilter: Equatable {
         var id: String { rawValue }
     }
 
-    var priceRange: PriceRange = .all
+    var category = "전체"
+    var priceRange: PriceRange?
+    var sort: ProductListViewModel.SortOption = .recommended
     var brand: String = "전체"
     var shippingType: ProductShippingType?
     var stock: Stock = .all
 
-    var shippingTitle: String { shippingType?.rawValue ?? "전체" }
-
     func includes(_ product: HomeProduct) -> Bool {
-        priceRange.includes(product.priceAmount) &&
+        (priceRange?.includes(product.priceAmount) ?? true) &&
             (brand == "전체" || product.brand == brand) &&
             (shippingType == nil || product.shippingType == shippingType) &&
             (stock == .all || (stock == .inStock ? !product.isSoldOut : product.isSoldOut))
@@ -47,16 +46,12 @@ struct ProductFilterView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var filter: ProductListFilter
 
-    let brands: [String]
+    let categories: [String]
     let onApply: (ProductListFilter) -> Void
 
-    init(
-        filter: ProductListFilter,
-        brands: [String],
-        onApply: @escaping (ProductListFilter) -> Void
-    ) {
+    init(filter: ProductListFilter, categories: [String], onApply: @escaping (ProductListFilter) -> Void) {
         _filter = State(initialValue: filter)
-        self.brands = brands
+        self.categories = categories
         self.onApply = onApply
     }
 
@@ -64,48 +59,29 @@ struct ProductFilterView: View {
         VStack(spacing: 0) {
             topBar
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    Text("원하는 조건을 선택한 뒤 적용해 주세요.")
-                        .font(EUMTypography.captionRegular)
-                        .foregroundStyle(EUMColor.text3SwiftUI)
-                    filterField(title: "가격대", value: filter.priceRange.rawValue) {
-                        ForEach(ProductListFilter.PriceRange.allCases) { range in
-                            Button(range.rawValue) { filter.priceRange = range }
-                        }
-                    }
-                    filterField(title: "브랜드", value: filter.brand) {
-                        ForEach(brands, id: \.self) { brand in
-                            Button(brand) { filter.brand = brand }
-                        }
-                    }
-                    filterField(title: "배송 유형", value: filter.shippingTitle) {
-                        Button("전체") { filter.shippingType = nil }
-                        ForEach(ProductShippingType.allCases) { type in
-                            Button(type.rawValue) { filter.shippingType = type }
-                        }
-                    }
-                    filterField(title: "재고", value: filter.stock.rawValue) {
-                        ForEach(ProductListFilter.Stock.allCases) { stock in
-                            Button(stock.rawValue) { filter.stock = stock }
-                        }
-                    }
+                VStack(alignment: .leading, spacing: 12) {
+                    sectionTitle("카테고리")
+                    chipRow(categories, isSelected: { filter.category == $0 }, onTap: { filter.category = $0 })
+                    sectionTitle("가격대")
+                    chipRow(priceTitles, isSelected: { filter.priceRange?.rawValue == $0 }, onTap: togglePriceRange)
+                    sectionTitle("정렬 기준")
+                    sortList
                 }
                 .padding(.horizontal, 20)
-                .padding(.top, 22)
-                .padding(.bottom, 24)
+                .padding(.top, 16)
+                .padding(.bottom, 32)
             }
             .scrollIndicators(.hidden)
         }
         .background(EUMColor.backgroundSubtleSwiftUI.ignoresSafeArea())
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            bottomAction
-        }
+        .safeAreaInset(edge: .bottom, spacing: 0) { bottomAction }
     }
 
     private var topBar: some View {
         ZStack {
-            Text("필터")
+            Text("상품 필터")
                 .font(EUMTypography.labelLarge)
+                .tracking(-0.16)
                 .foregroundStyle(EUMColor.text1SwiftUI)
             HStack {
                 Button { dismiss() } label: {
@@ -116,53 +92,79 @@ struct ProductFilterView: View {
                         .frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("상품 목록으로 돌아가기")
+                .accessibilityLabel("필터 닫기")
                 Spacer()
-                Button("초기화") { filter = ProductListFilter() }
-                    .font(EUMTypography.bodySmall)
-                    .foregroundStyle(EUMColor.text2SwiftUI)
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("product-filter-reset")
             }
             .padding(.horizontal, 8)
         }
         .frame(height: 56)
         .background(EUMColor.backgroundSubtleSwiftUI)
-        .overlay(alignment: .bottom) { EUMColor.lineSwiftUI.frame(height: 1) }
     }
 
-    private func filterField<MenuContent: View>(
-        title: String,
-        value: String,
-        @ViewBuilder menu: () -> MenuContent
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(EUMTypography.labelMedium)
-                .foregroundStyle(EUMColor.text1SwiftUI)
-            Menu(content: menu) {
-                HStack {
-                    Text(value)
-                        .font(EUMTypography.bodyMedium)
-                        .foregroundStyle(EUMColor.text1SwiftUI)
-                    Spacer()
-                    Image("AddressEditorChevronDown")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 20, height: 20)
+    private var priceTitles: [String] { ProductListFilter.PriceRange.allCases.map(\.rawValue) }
+
+    private func togglePriceRange(_ title: String) {
+        let range = ProductListFilter.PriceRange(rawValue: title)
+        filter.priceRange = filter.priceRange == range ? nil : range
+    }
+
+    private func sectionTitle(_ title: String) -> some View {
+        Text(title)
+            .font(EUMTypography.labelMedium)
+            .foregroundStyle(EUMColor.text1SwiftUI)
+            .eumNormalLineHeight(fontName: EUMFontName.medium, size: 14)
+    }
+
+    private func chipRow(_ titles: [String], isSelected: @escaping (String) -> Bool, onTap: @escaping (String) -> Void) -> some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                ForEach(titles, id: \.self) { title in
+                    let selected = isSelected(title)
+                    Button { onTap(title) } label: {
+                        Text(title)
+                            .font(.custom(EUMFontName.medium, size: 13, relativeTo: .subheadline))
+                            .foregroundStyle(selected ? EUMColor.inverseSwiftUI : EUMColor.text1SwiftUI)
+                            .padding(.horizontal, 14)
+                            .frame(height: 34)
+                            .background(selected ? EUMColor.text1SwiftUI : EUMColor.backgroundSwiftUI, in: Capsule())
+                            .overlay {
+                                if !selected { Capsule().strokeBorder(EUMColor.lineSwiftUI, lineWidth: 1) }
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                    .accessibilityIdentifier("product-filter-chip-\(title)")
                 }
-                .padding(.horizontal, 13)
-                .frame(height: 50)
-                .background(EUMColor.backgroundSwiftUI, in: RoundedRectangle(cornerRadius: EUMRadius.button))
-                .overlay {
-                    RoundedRectangle(cornerRadius: EUMRadius.button)
-                        .stroke(EUMColor.lineSwiftUI, lineWidth: 1)
-                }
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("\(title) 선택")
         }
+        .scrollIndicators(.hidden)
+        .scrollClipDisabled()
+    }
+
+    private var sortList: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(ProductListViewModel.SortOption.allCases.enumerated()), id: \.element) { index, option in
+                if index > 0 {
+                    Rectangle().fill(EUMColor.dividerSoftSwiftUI).frame(height: 1)
+                }
+                Button { filter.sort = option } label: {
+                    HStack {
+                        Text(option.rawValue)
+                            .font(EUMTypography.bodySmall)
+                            .foregroundStyle(EUMColor.text1SwiftUI)
+                        Spacer(minLength: 8)
+                        EUMRadioIndicator(isSelected: filter.sort == option)
+                    }
+                    .frame(height: 52)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(option.rawValue)
+                .accessibilityAddTraits(filter.sort == option ? .isSelected : [])
+            }
+        }
+        .padding(.horizontal, 16)
+        .background(EUMColor.backgroundSwiftUI, in: RoundedRectangle(cornerRadius: EUMRadius.button))
     }
 
     private var bottomAction: some View {
@@ -172,8 +174,8 @@ struct ProductFilterView: View {
         }
         .accessibilityIdentifier("product-filter-apply")
         .padding(.horizontal, 20)
-        .padding(.top, 12)
-        .padding(.bottom, 8)
-        .background(EUMColor.backgroundSwiftUI)
+        .padding(.vertical, 12)
+        .background(EUMColor.backgroundSwiftUI.ignoresSafeArea(edges: .bottom))
+        .overlay(alignment: .top) { Rectangle().fill(EUMColor.lineSwiftUI).frame(height: 1) }
     }
 }

@@ -3,14 +3,14 @@ import XCTest
 
 @MainActor
 final class AddressSearchViewModelTests: XCTestCase {
-    func testSearchFindsMockAddressByRoadNameOrPostalCode() {
+    func testSearchFindsMockAddressByJibunAddress() {
         let viewModel = AddressSearchViewModel()
-        viewModel.query = "영동대로"
+        viewModel.query = "백현동"
 
         viewModel.search()
 
-        XCTAssertEqual(viewModel.results.map(\.postalCode), ["06173"])
-        XCTAssertEqual(viewModel.selectedResult?.address, "서울특별시 강남구 영동대로 513")
+        XCTAssertEqual(viewModel.results.map(\.postalCode), ["13529"])
+        XCTAssertEqual(viewModel.selectedResult?.address, "경기 성남시 분당구 판교역로 235")
         XCTAssertNil(viewModel.noResultsMessage)
     }
 

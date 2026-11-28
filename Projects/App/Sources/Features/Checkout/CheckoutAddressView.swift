@@ -31,7 +31,7 @@ final class CheckoutAddressViewModel: ObservableObject {
 struct CheckoutAddressView: View {
     @StateObject private var viewModel = CheckoutAddressViewModel()
     @State private var presentedMessage: String?
-    @State private var isShowingDeliveryRequest = false
+    @State private var isShowingDeliveryRequest = DebugLaunchState.matches("A-47")
     @State private var deliveryRequest = "선택해 주세요"
 
     let onBack: () -> Void

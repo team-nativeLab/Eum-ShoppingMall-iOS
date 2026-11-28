@@ -6,6 +6,7 @@ final class ProductListViewModel: ObservableObject {
         case recommended = "추천순"
         case priceAscending = "낮은 가격순"
         case priceDescending = "높은 가격순"
+        case latest = "최신순"
 
         var id: String { rawValue }
     }
@@ -23,7 +24,8 @@ final class ProductListViewModel: ObservableObject {
     var sortedProducts: [HomeProduct] {
         let filteredProducts = products.filter(filter.includes)
         switch sortOption {
-        case .recommended:
+        case .recommended, .latest:
+            // The server returns products newest first, so "최신순" keeps the received order.
             return filteredProducts
         case .priceAscending:
             return filteredProducts.sorted { ($0.priceAmount ?? 0) < ($1.priceAmount ?? 0) }
@@ -36,14 +38,24 @@ final class ProductListViewModel: ObservableObject {
         ["전체"] + Array(Set(products.compactMap(\.brand))).sorted()
     }
 
+    /// The filter as shown in A-48, including the current category chip and sort order.
+    var editableFilter: ProductListFilter {
+        var current = filter
+        current.category = selectedCategory
+        current.sort = sortOption
+        return current
+    }
+
     func applyFilter(_ filter: ProductListFilter) {
         self.filter = filter
+        selectedCategory = filter.category
+        sortOption = filter.sort
     }
 }
 
 struct ProductListView: View {
     @StateObject private var viewModel: ProductListViewModel
-    @State private var isShowingFilter = false
+    @State private var isShowingFilter = DebugLaunchState.matches("A-48")
 
     let title: String
     let selectedTab: EUMTabBar.Tab
@@ -131,7 +143,7 @@ struct ProductListView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(EUMColor.backgroundSubtleSwiftUI.ignoresSafeArea())
         .fullScreenCover(isPresented: $isShowingFilter) {
-            ProductFilterView(filter: viewModel.filter, brands: viewModel.availableBrands) {
+            ProductFilterView(filter: viewModel.editableFilter, categories: categories) {
                 viewModel.applyFilter($0)
             }
         }

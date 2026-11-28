@@ -99,11 +99,17 @@ private extension BrandDetailView {
 
     private func hero(proxy: ScrollViewProxy) -> some View {
         VStack(alignment: .leading, spacing: 20) {
-            Image("BrandDetailHero")
-                .resizable()
-                .scaledToFill()
+            // Overlay keeps the fill-scaled image from widening the scroll content past the screen.
+            Color.clear
+                .frame(maxWidth: .infinity)
                 .frame(height: 220)
+                .overlay {
+                    Image("BrandDetailHero")
+                        .resizable()
+                        .scaledToFill()
+                }
                 .clipped()
+                .accessibilityElement()
                 .accessibilityLabel("브랜드 창고 이미지")
 
             VStack(alignment: .leading, spacing: 20) {
@@ -128,11 +134,11 @@ private extension BrandDetailView {
                     HStack(spacing: 8) {
                         Text("제품 00개 보기")
                             .font(EUMTypography.labelLarge)
-                        Image("SectionChevron")
+                        Image("BrandArrowDown")
                             .resizable()
                             .scaledToFit()
                             .frame(width: 16, height: 16)
-                            .rotationEffect(.degrees(-90))
+                            .accessibilityHidden(true)
                     }
                     .foregroundStyle(EUMColor.text1SwiftUI)
                     .frame(maxWidth: .infinity)
@@ -142,7 +148,6 @@ private extension BrandDetailView {
                 .buttonStyle(.plain)
             }
             .padding(.horizontal, 20)
-            .padding(.top, 24)
             .padding(.bottom, 32)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -171,7 +176,7 @@ private extension BrandDetailView {
                         .resizable()
                         .scaledToFit()
                         .frame(width: 16, height: 16)
-                        .rotationEffect(.degrees(viewModel.isStoryExpanded ? 90 : -90))
+                        .rotationEffect(.degrees(viewModel.isStoryExpanded ? -90 : 90))
                 }
                 .font(EUMTypography.bodySmall)
                 .foregroundStyle(EUMColor.text1SwiftUI)
@@ -332,7 +337,6 @@ private extension BrandDetailView {
                                 .resizable()
                                 .scaledToFit()
                                 .frame(width: 20, height: 20)
-                                .rotationEffect(.degrees(-90))
                                 .foregroundStyle(EUMColor.text3SwiftUI)
                         }
                         .frame(height: 72)
@@ -356,7 +360,6 @@ private extension BrandDetailView {
                         .resizable()
                         .scaledToFit()
                         .frame(width: 16, height: 16)
-                        .rotationEffect(.degrees(-90))
                 }
                 .font(EUMTypography.bodySmall)
                 .foregroundStyle(EUMColor.text1SwiftUI)
