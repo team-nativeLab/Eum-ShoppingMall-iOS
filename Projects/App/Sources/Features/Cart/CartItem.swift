@@ -49,3 +49,19 @@ struct CartItem: Identifiable, Equatable {
         return "₩" + (formatter.string(from: NSNumber(value: amount)) ?? String(amount))
     }
 }
+
+/// Server shipping rule (`GET /api/v1/shipping-policy`).
+struct CartShippingPolicy: Equatable {
+    let fee: Int
+    let freeShippingThreshold: Int?
+
+    init(fee: Int, freeShippingThreshold: Int?) {
+        self.fee = fee
+        self.freeShippingThreshold = freeShippingThreshold
+    }
+
+    init(_ response: APIShippingPolicyResponse) {
+        fee = Int(response.shippingFee)
+        freeShippingThreshold = response.freeShippingThreshold.map { Int($0) }
+    }
+}
