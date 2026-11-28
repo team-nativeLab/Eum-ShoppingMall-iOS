@@ -57,7 +57,6 @@ struct AnnouncementsEmptyView: View {
         .padding(.top, 120)
         .padding(.bottom, 32)
         .frame(maxWidth: .infinity)
-        .background(EUMColor.backgroundSwiftUI)
         .padding(.horizontal, 20)
         .accessibilityElement(children: .combine)
     }

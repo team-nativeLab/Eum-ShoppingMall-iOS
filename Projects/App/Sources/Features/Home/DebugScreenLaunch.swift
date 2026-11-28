@@ -34,7 +34,9 @@ enum DebugScreenLaunch {
         "A-09c", "A-09c-p", "A-09t", "A-09t-in",
         "A-35g", "A-35p", "A-35t", "A-35l", "A-36o", "A-36u", "A-36v", "A-39", "A-39p",
         "A-33", "A-34", "A-46", "A-47", "A-48",
-        "A-06b", "A-06z", "A-07h", "A-07h2", "A-05s", "A-05sh"
+        "A-06b", "A-06z", "A-07h", "A-07h2", "A-05s", "A-05sh",
+        "A-13e", "A-14b", "A-15d", "A-23-err", "A-26c", "A-26r-pw", "A-29", "A-30",
+        "A-16e", "A-20e", "A-31z", "A-32z", "A-40z", "A-42r", "A-42z", "A-56"
     ]
 
     /// Receipt states for A-09c, A-09c-p, A-09t and A-09t-in (Figma shows bank transfer selected).
@@ -100,39 +102,40 @@ enum DebugScreenLaunch {
         case "A-11": return [.tab(.account)]
         case "A-11g": return [.guestTab(.account)]
         case "A-12": return [.drawer]
-        case "A-13", "A-14", "A-27", "A-27r", "A-27z", "A-28", "A-28n", "A-28d", "A-39", "A-39p": return [.route(.authentication)]
-        case "A-15": return [.route(.quoteInquiry(nil))]
-        case "A-16": return [.route(.orderHistory())]
+        case "A-13", "A-13e", "A-14", "A-14b", "A-27", "A-27r", "A-27z", "A-28", "A-28n", "A-28d", "A-39", "A-39p", "A-56":
+            return [.route(.authentication)]
+        case "A-15", "A-15d": return [.route(.quoteInquiry(nil))]
+        case "A-16", "A-16e": return [.route(.orderHistory())]
         case "A-17": return order.map { [.route(.orderDetail($0))] }
         case "A-18": return order.map { [.route(.deliveryTracking($0))] }
         case "A-19": return deliveredOrder.map { [.route(.returnRequest($0))] }
         case "A-19c": return [.route(.returnHub)]
         case "A-19l": return [.route(.returnHistory)]
         case "A-19s": return [.route(.returnOrderSelection)]
-        case "A-20": return [.route(.accountCollection(.favorites))]
+        case "A-20", "A-20e": return [.route(.accountCollection(.favorites))]
         case "A-21": return [.route(.accountCollection(.recentlyViewed))]
         case "A-22": return [.route(.accountCollection(.coupons))]
         case "A-22p": return [.route(.accountCollection(.points))]
-        case "A-23": return [.route(.accountVerification)]
-        case "A-23e": return [.route(.accountCollection(.editProfile))]
+        case "A-23", "A-23-err": return [.route(.accountVerification)]
+        case "A-23e", "A-29", "A-30": return [.route(.accountCollection(.editProfile))]
         case "A-24": return [.route(.accountCollection(.addresses))]
         case "A-24e", "A-46": return [.route(.addressEditor(nil))]
         case "A-25": return [.route(.accountCollection(.quoteHistory))]
         case "A-25d": return QuoteHistoryViewModel.samples.first.map { [.route(.quoteDetail($0))] }
         case "A-26": return [.route(.accountWithdrawalNotice)]
         case "A-26b": return [.route(.accountWithdrawalBlocked)]
-        case "A-26r": return [.route(.accountWithdrawalReason)]
+        case "A-26r", "A-26c", "A-26r-pw": return [.route(.accountWithdrawalReason)]
         case "A-26d": return [.route(.accountWithdrawalComplete)]
-        case "A-31": return [.route(.accountCollection(.contactHistory))]
-        case "A-32": return [.route(.accountCollection(.notifications))]
+        case "A-31", "A-31z": return [.route(.accountCollection(.contactHistory))]
+        case "A-32", "A-32z": return [.route(.accountCollection(.notifications))]
         case "A-35", "A-35p", "A-35t", "A-35l": return [.route(.settings)]
         case "A-35g": return [.guestTab(.account), .route(.settings)]
         case "A-36", "A-36o", "A-36u", "A-36v": return [.route(.terms)]
         case "A-37": return [.route(.privacyPolicy)]
         case "A-38": return [.route(.usageGuide)]
-        case "A-40": return [.route(.announcements)]
+        case "A-40", "A-40z": return [.route(.announcements)]
         case "A-41": return AnnouncementsViewModel.mockAnnouncements.first { $0.opensDetail }.map { [.route(.announcementDetail($0))] }
-        case "A-42": return [.route(.customerCenter)]
+        case "A-42", "A-42r", "A-42z": return [.route(.customerCenter)]
         case "A-43-company": return [.route(.companyIntroduction)]
         case "A-45": return [.route(.inquiryComplete)]
         case "A-54-events": return [.route(.events)]

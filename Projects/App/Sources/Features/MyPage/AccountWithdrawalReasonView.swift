@@ -2,7 +2,7 @@ import SwiftUI
 
 struct AccountWithdrawalReasonView: View {
     @StateObject private var viewModel = AccountWithdrawalReasonViewModel()
-    @State private var isShowingConfirmation = false
+    @State private var isShowingConfirmation = DebugLaunchState.matches("A-26c")
 
     let onBack: () -> Void
     let onSubmit: () -> Void

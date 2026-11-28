@@ -96,6 +96,7 @@ final class NotificationsViewModel: ObservableObject {
             isUnread: false
         )
         ]
+        if DebugLaunchState.matches("A-32z") { notifications = [] }
     }
 
     init(notifications: [AppNotification]) {

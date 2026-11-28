@@ -31,7 +31,7 @@ final class ContactInquiryHistoryViewModel: ObservableObject {
     @Published private(set) var inquiries: [ContactInquiryRecord]
 
     init(inquiries: [ContactInquiryRecord]? = nil) {
-        self.inquiries = inquiries ?? Self.sampleInquiries
+        self.inquiries = inquiries ?? (DebugLaunchState.matches("A-31z") ? [] : Self.sampleInquiries)
     }
 
     var visibleInquiries: [ContactInquiryRecord] {

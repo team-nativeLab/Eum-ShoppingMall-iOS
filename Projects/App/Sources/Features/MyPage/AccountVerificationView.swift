@@ -8,6 +8,13 @@ final class AccountVerificationViewModel: ObservableObject {
     let email = "example@email.com"
     private let mockValidPassword = "password"
 
+    init() {
+        if DebugLaunchState.matches("A-23-err") {
+            password = "password1"
+            isPasswordInvalid = true
+        }
+    }
+
     func requestVerification() -> String? {
         guard !password.isEmpty else { return "비밀번호를 입력해 주세요." }
         isPasswordInvalid = password != mockValidPassword

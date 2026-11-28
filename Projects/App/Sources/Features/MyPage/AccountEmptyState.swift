@@ -58,7 +58,7 @@ struct AccountEmptyState: View {
 enum AccountSampleData {
     static var isEmpty: Bool {
         #if DEBUG
-        ProcessInfo.processInfo.arguments.contains("-ui-test-empty-account")
+        ProcessInfo.processInfo.arguments.contains("-ui-test-empty-account") || DebugLaunchState.matches("A-16e", "A-20e")
         #else
         false
         #endif

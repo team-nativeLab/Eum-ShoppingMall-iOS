@@ -3,8 +3,8 @@ import SwiftUI
 struct ProfileEditView: View {
     @StateObject private var viewModel = ProfileEditViewModel()
     @State private var presentedMessage: String?
-    @State private var isPasswordChangePresented = false
-    @State private var isPhoneChangePresented = false
+    @State private var isPasswordChangePresented = DebugLaunchState.matches("A-29")
+    @State private var isPhoneChangePresented = DebugLaunchState.matches("A-30")
 
     let onBack: () -> Void
     let onAction: (String) -> Void

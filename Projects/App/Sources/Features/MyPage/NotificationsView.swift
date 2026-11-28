@@ -53,6 +53,7 @@ struct NotificationsView: View {
             VStack(spacing: 0) {
                 Image("TopBarBell")
                     .resizable()
+                    .foregroundStyle(EUMColor.text3SwiftUI)
                     .frame(width: 28, height: 28)
                     .frame(width: 64, height: 64)
                     .background(EUMColor.surfaceSwiftUI, in: RoundedRectangle(cornerRadius: 32))
@@ -74,7 +75,6 @@ struct NotificationsView: View {
             .padding(.top, 64)
             .padding(.bottom, 32)
             .frame(maxWidth: .infinity)
-            .background(EUMColor.backgroundSwiftUI)
             Spacer(minLength: 0)
         }
         .padding(.top, 80)
