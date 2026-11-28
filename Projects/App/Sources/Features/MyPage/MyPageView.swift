@@ -68,6 +68,7 @@ final class MyPageViewModel: ObservableObject {
 
 struct MyPageView: View {
     @StateObject private var viewModel = MyPageViewModel()
+    @ObservedObject private var account = AccountStore.shared
     @State private var presentedMessage: String?
 
     let onCustomerCenterTap: () -> Void
@@ -166,16 +167,21 @@ struct MyPageView: View {
 
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 8) {
-                            Text("\(viewModel.memberName)님")
+                            Text("\(account.displayName ?? viewModel.memberName)님")
                                 .font(EUMTypography.heading2)
                                 .tracking(-0.44)
                                 .foregroundStyle(EUMColor.text1SwiftUI)
-                            Text(viewModel.memberType)
-                                .font(EUMTypography.labelExtraSmall)
-                                .foregroundStyle(EUMColor.text2SwiftUI)
-                                .padding(.horizontal, 6)
-                                .frame(height: 20)
-                                .overlay(RoundedRectangle(cornerRadius: EUMRadius.small).stroke(EUMColor.lineStrongSwiftUI, lineWidth: 1))
+                            // The server profile has no member type yet, so the badge only shows for sample data.
+                            if account.profile == nil {
+                                Text(viewModel.memberType)
+                                    .font(EUMTypography.labelExtraSmall)
+                                    .foregroundStyle(EUMColor.text2SwiftUI)
+                                    .padding(.horizontal, 6)
+                                    .frame(height: 20)
+                                    .overlay {
+                                        RoundedRectangle(cornerRadius: EUMRadius.small).stroke(EUMColor.lineStrongSwiftUI, lineWidth: 1)
+                                    }
+                            }
                         }
                         Text(viewModel.greeting)
                             .font(EUMTypography.bodySmall)
@@ -194,7 +200,7 @@ struct MyPageView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(viewModel.memberName)님, \(viewModel.memberType), 내 정보 관리")
+            .accessibilityLabel("\(account.displayName ?? viewModel.memberName)님, 내 정보 관리")
 
             HStack(spacing: 0) {
                 ForEach(viewModel.shortcuts) { shortcut in

@@ -124,6 +124,23 @@ final class AppAuthSessionTests: XCTestCase {
         XCTAssertNil(try refreshStore.load())
     }
 
+    func testAuthorizedCallRefreshesOnceAfterUnauthorized() async throws {
+        try accessStore.save("expired")
+        try refreshStore.save("r1")
+        StubURLProtocol.stubs["/api/v1/app/auth/refresh"] = [.init(status: 200, body: Self.tokenBody(access: "a2", refresh: "r2"))]
+        var usedTokens: [String] = []
+
+        let result = try await session.authorized { token -> String in
+            usedTokens.append(token)
+            if token == "expired" { throw APIClientError.httpFailure(statusCode: 401, payload: nil) }
+            return "ok"
+        }
+
+        XCTAssertEqual(result, "ok")
+        XCTAssertEqual(usedTokens, ["expired", "a2"])
+        XCTAssertEqual(try refreshStore.load(), "r2")
+    }
+
     func testRefreshSendsStoredRefreshTokenAndRotatesIt() async throws {
         try refreshStore.save("r1")
         StubURLProtocol.stubs["/api/v1/app/auth/refresh"] = [.init(status: 200, body: Self.tokenBody(access: "a2", refresh: "r2"))]

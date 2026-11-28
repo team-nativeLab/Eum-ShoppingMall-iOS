@@ -63,11 +63,7 @@ struct HomeView: View {
                     isShowingDrawer = false
                     openRoute(.settings)
                 },
-                onLogout: {
-                    isShowingDrawer = false
-                    isGuestAccount = true
-                    selectTab(.account)
-                }
+                onLogout: { isShowingDrawer = false; logout() }
             )
             .zIndex(isShowingDrawer ? 1 : 0)
         }
@@ -84,6 +80,7 @@ struct HomeView: View {
                 await viewModel.load()
             }
             applyDebugScreenIfNeeded()
+            isGuestAccount = await AccountStore.shared.launchGuestState(localDefault: isGuestAccount)
         }
     }
 
@@ -226,6 +223,7 @@ struct HomeView: View {
 
     private func logout() {
         companyIntroductionReturnsToDrawer = false
+        Task { await AccountStore.shared.logout() }
         isGuestAccount = true
         navigation.selectTab(.account)
     }
@@ -376,7 +374,8 @@ private extension HomeView {
             },
             onHome: returnHome,
             onWithdrawal: showWithdrawalEntry,
-            onLogout: logout
+            onLogout: logout,
+            onLoginSuccess: { isGuestAccount = false; goBack(); Task { await AccountStore.shared.reload() } }
         )
     }
 
