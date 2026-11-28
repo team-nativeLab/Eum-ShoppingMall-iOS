@@ -56,6 +56,7 @@ final class SearchResultsViewModelTests: XCTestCase {
         }
     }
 
+    @MainActor
     func testServerSearchReplacesResultsAndFlagsEmpty() async {
         var queries: [String] = []
         let viewModel = SearchResultsViewModel(products: [], searchQuery: "안전모") { query in
@@ -77,6 +78,7 @@ final class SearchResultsViewModelTests: XCTestCase {
         XCTAssertEqual(queries, ["안전모", "없는 상품"])
     }
 
+    @MainActor
     func testServerSearchFailureKeepsCurrentResults() async {
         let viewModel = SearchResultsViewModel(products: [], searchQuery: "안전모") { _ in throw URLError(.timedOut) }
 
