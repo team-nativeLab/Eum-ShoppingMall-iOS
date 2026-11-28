@@ -12,6 +12,8 @@ final class AppCoordinator {
 
     func start() {
         window.rootViewController = SplashViewController()
+        // Debug capture of Figma A-01 keeps the splash on screen.
+        if DebugLaunchState.matches("A-01") { return }
 
         let homeViewModel = HomeViewModel(repository: homeRepository)
         Task { [weak self] in

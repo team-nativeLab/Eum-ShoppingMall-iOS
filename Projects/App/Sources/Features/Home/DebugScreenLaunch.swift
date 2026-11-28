@@ -36,7 +36,8 @@ enum DebugScreenLaunch {
         "A-33", "A-34", "A-46", "A-47", "A-48",
         "A-06b", "A-06z", "A-07h", "A-07h2", "A-05s", "A-05sh",
         "A-13e", "A-14b", "A-15d", "A-23-err", "A-26c", "A-26r-pw", "A-29", "A-30",
-        "A-16e", "A-20e", "A-31z", "A-32z", "A-40z", "A-42r", "A-42z", "A-56"
+        "A-16e", "A-20e", "A-31z", "A-32z", "A-40z", "A-42r", "A-42z", "A-56",
+        "A-01", "A-19a", "A-19b", "A-19l-c", "A-19l-r", "A-19l-x", "A-19l-w"
     ]
 
     /// Receipt states for A-09c, A-09c-p, A-09t and A-09t-in (Figma shows bank transfer selected).
@@ -84,11 +85,16 @@ enum DebugScreenLaunch {
         let order = OrderHistoryItem.samples.first { $0.status == .inTransit } ?? OrderHistoryItem.samples.first
         let deliveredOrder = OrderHistoryItem.samples.first { $0.status == .delivered } ?? order
         let requestedReturn = ReturnHistoryItem.samples.first { $0.status == .requested } ?? ReturnHistoryItem.samples.first
-        let withdrawnReturn = ReturnHistoryItem.samples.first { $0.status == .withdrawn }
+        // Figma A-51 철회 완료 shows the requested return after withdrawal.
+        let withdrawnReturn = requestedReturn.map { item -> ReturnHistoryItem in
+            var withdrawn = item
+            withdrawn.status = .withdrawn
+            return withdrawn
+        }
         let rejectedReturn = ReturnHistoryItem.samples.first { $0.status == .rejected }
 
         switch code {
-        case "A-02": return [.tab(.home)]
+        case "A-01", "A-02": return [.tab(.home)]
         case "A-03", "A-33", "A-34": return [.tab(.category)]
         case "A-04", "A-48": return [.destination(.productList(HomeProductListSelection(title: "전체 제품", products: products)))]
         case "A-05", "A-05s": return pricedProduct.map { [.destination(.product($0))] }
@@ -108,9 +114,9 @@ enum DebugScreenLaunch {
         case "A-16", "A-16e": return [.route(.orderHistory())]
         case "A-17": return order.map { [.route(.orderDetail($0))] }
         case "A-18": return order.map { [.route(.deliveryTracking($0))] }
-        case "A-19": return deliveredOrder.map { [.route(.returnRequest($0))] }
+        case "A-19", "A-19a", "A-19b": return deliveredOrder.map { [.route(.returnRequest($0))] }
         case "A-19c": return [.route(.returnHub)]
-        case "A-19l": return [.route(.returnHistory)]
+        case "A-19l", "A-19l-c", "A-19l-r", "A-19l-x", "A-19l-w": return [.route(.returnHistory)]
         case "A-19s": return [.route(.returnOrderSelection)]
         case "A-20", "A-20e": return [.route(.accountCollection(.favorites))]
         case "A-21": return [.route(.accountCollection(.recentlyViewed))]
