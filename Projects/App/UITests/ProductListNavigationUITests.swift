@@ -127,7 +127,8 @@ final class ProductListNavigationUITests: XCTestCase {
         }
         attachScreenshot(of: app, named: "A-05-product-detail-lower-sections")
 
-        app.buttons["product-detail-back"].tap()
+        // The sticky header button cannot be scrolled into view by accessibility after several swipes on CI.
+        app.buttons["product-detail-back"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         let productListBackButton = app.buttons["product-list-back"]
         XCTAssertTrue(productListBackButton.waitForExistence(timeout: 5))
         productListBackButton.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
