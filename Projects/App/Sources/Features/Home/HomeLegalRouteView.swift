@@ -40,7 +40,8 @@ struct HomeLegalRouteView: View {
             )
         case .terms:
             TermsView(
-                version: .revisionScheduled,
+                version: DebugLaunchState.matches("A-36o") ? .previous
+                    : DebugLaunchState.matches("A-36v") ? .current : .revisionScheduled,
                 onBack: actions.back
             )
         case .privacyPolicy:

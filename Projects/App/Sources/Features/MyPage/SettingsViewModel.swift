@@ -24,7 +24,19 @@ final class SettingsViewModel: ObservableObject {
     let lastUpdatedDate = "0000.00.00"
     let appVersion = "0.0.0 · 최신 버전"
 
+    init() {
+        if DebugLaunchState.matches("A-35t") {
+            marketingAppPushEnabled = false
+            marketingChangeToast = "\(lastUpdatedDate) 마케팅 앱 푸시 수신 거부가 처리되었습니다."
+        }
+    }
+
     func refreshDeviceNotificationAuthorization() async {
+        // Figma captures assume device notifications are allowed, except the A-35p state.
+        if DebugLaunchState.matches("A-35", "A-35g", "A-35t", "A-35l") {
+            deviceNotificationsAllowed = true
+            return
+        }
         let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
         deviceNotificationsAllowed = Self.allowsNotifications(status: status)
     }
@@ -53,7 +65,10 @@ final class SettingsViewModel: ObservableObject {
         guard marketingSetting(for: channel) != isEnabled else { return }
 
         switch channel {
-        case .appPush: marketingAppPushEnabled = isEnabled
+        case .appPush:
+            marketingAppPushEnabled = isEnabled
+            // Night benefits are delivered by marketing push, so they turn off together.
+            if !isEnabled { nightMarketingEnabled = false }
         case .sms: marketingSMSEnabled = isEnabled
         case .email: marketingEmailEnabled = isEnabled
         case .nightBenefits: nightMarketingEnabled = isEnabled

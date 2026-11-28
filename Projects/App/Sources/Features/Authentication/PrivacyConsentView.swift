@@ -17,7 +17,7 @@ struct PrivacyConsentView: View {
                         .font(EUMTypography.bodyMedium)
                         .tracking(-0.075)
                         .foregroundStyle(EUMColor.text2SwiftUI)
-                        .lineSpacing(0)
+                        .eumLineHeight(24, fontName: EUMFontName.regular, size: 15)
                         .fixedSize(horizontal: false, vertical: true)
 
                     VStack(spacing: 24) {
@@ -30,6 +30,7 @@ struct PrivacyConsentView: View {
                         .font(EUMTypography.bodySmall)
                         .tracking(-0.07)
                         .foregroundStyle(EUMColor.text2SwiftUI)
+                        .eumLineHeight(20, fontName: EUMFontName.regular, size: 14)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.horizontal, 20)
@@ -76,6 +77,7 @@ struct PrivacyConsentView: View {
                 .font(EUMTypography.bodyMedium)
                 .tracking(-0.075)
                 .foregroundStyle(EUMColor.text1SwiftUI)
+                .eumLineHeight(24, fontName: EUMFontName.regular, size: 15)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -20,6 +20,7 @@ struct TermsAgreementModalView: View {
                             .font(EUMTypography.heading3)
                             .tracking(-0.27)
                             .foregroundStyle(EUMColor.text1SwiftUI)
+                            .eumLineHeight(26, fontName: EUMFontName.bold, size: 18)
                             .padding(.top, 8)
 
                         ForEach(visibleArticles) { article in
@@ -27,6 +28,7 @@ struct TermsAgreementModalView: View {
                         }
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 20)
                 .padding(.top, 24)
                 .padding(.bottom, 32)
@@ -45,7 +47,6 @@ struct TermsAgreementModalView: View {
                 .tracking(-0.16)
                 .foregroundStyle(EUMColor.text1SwiftUI)
             HStack {
-                Spacer()
                 Button(action: onClose) {
                     Image("ProductOptionClose")
                         .resizable()
@@ -55,6 +56,7 @@ struct TermsAgreementModalView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("이용약관 닫기")
+                Spacer()
             }
             .padding(.horizontal, 8)
         }
@@ -68,24 +70,24 @@ struct TermsAgreementModalView: View {
                 .font(EUMTypography.labelLarge)
                 .tracking(-0.16)
                 .foregroundStyle(EUMColor.text1SwiftUI)
+                .eumLineHeight(26, fontName: EUMFontName.medium, size: 16)
                 .fixedSize(horizontal: false, vertical: true)
 
             Text(TermsDocument.articleBody)
                 .font(EUMTypography.bodyMedium)
                 .tracking(-0.075)
                 .foregroundStyle(EUMColor.text2SwiftUI)
-                .lineSpacing(6)
+                .eumLineHeight(24, fontName: EUMFontName.regular, size: 15)
                 .fixedSize(horizontal: false, vertical: true)
 
             if article.includesSampleItems {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("① \(TermsDocument.itemBody)")
-                    Text("② \(TermsDocument.itemBody)")
+                    Text("① \(TermsDocument.itemBody)").eumLineHeight(24, fontName: EUMFontName.regular, size: 15)
+                    Text("② \(TermsDocument.itemBody)").eumLineHeight(24, fontName: EUMFontName.regular, size: 15)
                 }
                 .font(EUMTypography.bodyMedium)
                 .tracking(-0.075)
                 .foregroundStyle(EUMColor.text2SwiftUI)
-                .lineSpacing(6)
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -94,9 +96,8 @@ struct TermsAgreementModalView: View {
     private var bottomAction: some View {
         EUMButton(title: "동의하기", size: .large, action: onAgree)
             .padding(.horizontal, 20)
-            .padding(.top, 16)
-            .padding(.bottom, 34)
-            .background(EUMColor.backgroundSwiftUI)
+            .padding(.vertical, 12)
+            .background(EUMColor.backgroundSwiftUI.ignoresSafeArea(edges: .bottom))
             .overlay(alignment: .top) {
                 Rectangle().fill(EUMColor.lineSwiftUI).frame(height: 1)
             }
