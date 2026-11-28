@@ -23,7 +23,7 @@ final class ProductDetailViewModel: ObservableObject {
     @Published var isFavorite: Bool
     @Published var isDetailExpanded = false
     @Published var showCartConfirmation = false
-    @Published var isOptionsPresented = false
+    @Published var isOptionsPresented = DebugLaunchState.matches("A-05s", "A-05sh")
 
     init(isFavorite: Bool) {
         self.isFavorite = isFavorite
@@ -102,24 +102,39 @@ struct ProductDetailView: View {
         .alert("장바구니에 담았습니다.", isPresented: $viewModel.showCartConfirmation) {
             Button("확인", role: .cancel) {}
         }
-        .sheet(isPresented: $viewModel.isOptionsPresented) {
-            ProductOptionsSheet(
-                onAddToCart: { viewModel.showCartConfirmation = true },
-                onPrimaryAction: {
-                    viewModel.isOptionsPresented = false
-                    if product.isPriceHidden {
-                        onQuoteTap()
-                    } else {
-                        onPurchase()
+        .overlay {
+            if viewModel.isOptionsPresented {
+                ZStack(alignment: .bottom) {
+                    Button {
+                        viewModel.isOptionsPresented = false
+                    } label: {
+                        EUMColor.text1SwiftUI.opacity(0.48)
+                            .ignoresSafeArea()
+                            .contentShape(Rectangle())
                     }
-                },
-                isPriceHidden: product.isPriceHidden
-            )
-            .presentationDetents([.height(product.isPriceHidden ? 636 : 618)])
-            .presentationCornerRadius(12)
-            .presentationDragIndicator(.hidden)
-            .presentationBackground(EUMColor.backgroundSwiftUI)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("옵션 창 닫기")
+
+                    ProductOptionsSheet(
+                        onDismiss: { viewModel.isOptionsPresented = false },
+                        onAddToCart: { viewModel.showCartConfirmation = true },
+                        onPrimaryAction: {
+                            viewModel.isOptionsPresented = false
+                            if product.isPriceHidden {
+                                onQuoteTap()
+                            } else {
+                                onPurchase()
+                            }
+                        },
+                        isPriceHidden: product.isPriceHidden
+                    )
+                    .transition(.move(edge: .bottom))
+                }
+                .transition(.opacity)
+                .zIndex(2)
+            }
         }
+        .animation(.easeOut(duration: 0.2), value: viewModel.isOptionsPresented)
     }
 
     private var topBar: some View {

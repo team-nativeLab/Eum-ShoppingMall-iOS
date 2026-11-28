@@ -6,95 +6,59 @@ struct CartItemRow: View {
     let onQuantityChange: (Int) -> Void
     let onRemove: () -> Void
     let onOptionChange: () -> Void
-    let onQuoteRequest: () -> Void
     var onProductTap: () -> Void
 
+    private var isDisabled: Bool { item.isSoldOut || item.isQuoteProduct }
+
     var body: some View {
+        // Figma HF/CartItem: 44 pt check column (centered on the 80 pt thumbnail, top for quote items).
         HStack(alignment: .top, spacing: 12) {
             Button(action: onToggleSelection) {
-                CartCheckbox(isSelected: item.isSelected, isDisabled: item.isSoldOut || item.isQuoteProduct)
-                    .frame(width: 20, height: 80, alignment: .top)
+                CartCheckbox(isSelected: item.isSelected, isDisabled: isDisabled)
+                    .frame(width: 44, height: item.isQuoteProduct ? 44 : 80)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .disabled(item.isSoldOut || item.isQuoteProduct)
+            .disabled(isDisabled)
             .accessibilityLabel(selectionAccessibilityLabel)
 
-            ZStack {
-                LinearGradient(
-                    colors: [EUMColor.imagePlaceholderTopSwiftUI, EUMColor.imagePlaceholderBottomSwiftUI],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                Image("ProductPlaceholder")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 32, height: 32)
-            }
-            .frame(width: 80, height: 80)
-            .clipShape(RoundedRectangle(cornerRadius: EUMRadius.medium))
-            .accessibilityHidden(true)
+            thumbnail
 
             VStack(alignment: .leading, spacing: 4) {
                 if item.isQuoteProduct {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("견적 상품")
-                            .font(EUMTypography.labelExtraSmall)
-                            .foregroundStyle(EUMColor.text2SwiftUI)
-                            .padding(.horizontal, 6)
-                            .frame(height: 20)
-                            .overlay(RoundedRectangle(cornerRadius: EUMRadius.small).stroke(EUMColor.lineStrongSwiftUI, lineWidth: 1))
-                        productTitle
-                    }
-                } else {
-                    HStack(spacing: 4) {
-                        if item.isSoldOut {
-                            Text("품절")
-                                .font(EUMTypography.labelExtraSmall)
-                                .foregroundStyle(EUMColor.inverseSwiftUI)
-                                .padding(.horizontal, 6)
-                                .frame(height: 20)
-                                .background(EUMColor.text2SwiftUI, in: RoundedRectangle(cornerRadius: EUMRadius.small))
-                        }
-                        productTitle
-                    }
+                    badge("견적 상품", foreground: EUMColor.text2SwiftUI, background: .clear, outlined: true)
+                } else if item.isSoldOut {
+                    badge("품절", foreground: EUMColor.dangerSwiftUI, background: EUMColor.dangerBackgroundSwiftUI, outlined: false)
                 }
+                productTitle
 
                 Text("옵션: \(item.option)")
-                    .font(EUMTypography.captionMedium)
+                    .font(EUMTypography.captionRegular)
                     .foregroundStyle(EUMColor.text3SwiftUI)
+                    .eumLineHeight(16, fontName: EUMFontName.regular, size: 12)
 
-                Button("옵션 변경", action: onOptionChange)
-                    .font(EUMTypography.captionMedium)
-                    .foregroundStyle(EUMColor.text2SwiftUI)
-                    .underline()
-                    .buttonStyle(.plain)
-
-                if item.isQuoteProduct {
-                    Button("견적 문의 →", action: onQuoteRequest)
+                Button(action: onOptionChange) {
+                    Text("옵션 변경")
                         .font(EUMTypography.captionMedium)
                         .foregroundStyle(EUMColor.text2SwiftUI)
                         .underline()
-                        .buttonStyle(.plain)
+                        .eumLineHeight(16, fontName: EUMFontName.medium, size: 12)
                 }
+                .buttonStyle(.plain)
 
+                // Figma bottom row: 54 pt with a struck-through price, 48 pt otherwise (8 pt top padding included).
                 HStack {
-                    Text(item.isQuoteProduct ? "가격 문의" : "₩00,000")
-                        .font(.custom(EUMFontName.bold, size: 16))
-                        .tracking(-0.08)
-                        .foregroundStyle(item.isSoldOut ? EUMColor.text3SwiftUI : EUMColor.text1SwiftUI)
-                        .padding(.top, 8)
-
+                    priceView
                     Spacer(minLength: 4)
-
                     QuantityStepper(quantity: item.quantity, isDisabled: item.isSoldOut, onChange: onQuantityChange)
                 }
+                .frame(height: showsOriginalPrice ? 46 : 40)
+                .padding(.top, 8)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.trailing, 28)
         }
         .padding(.horizontal, EUMSpacing.homeContentInset)
         .padding(.vertical, 16)
-        .frame(minHeight: 138)
         .overlay(alignment: .bottom) {
             Rectangle().fill(EUMColor.lineSwiftUI).frame(height: 1).padding(.horizontal, EUMSpacing.homeContentInset)
         }
@@ -109,9 +73,73 @@ struct CartItemRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("상품 삭제")
-            .padding(.trailing, 4)
-            .padding(.top, 4)
+            .padding(.trailing, 8)
+            .padding(.top, 8)
         }
+    }
+
+    private var thumbnail: some View {
+        ZStack {
+            LinearGradient(
+                colors: [EUMColor.imagePlaceholderTopSwiftUI, EUMColor.imagePlaceholderBottomSwiftUI],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            Image("ProductPlaceholder")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 32, height: 32)
+        }
+        .frame(width: 80, height: 80)
+        .clipShape(RoundedRectangle(cornerRadius: EUMRadius.medium))
+        .accessibilityHidden(true)
+    }
+
+    private var showsOriginalPrice: Bool {
+        item.originalPrice != nil && item.price != nil && !item.isSoldOut && !item.isQuoteProduct
+    }
+
+    @ViewBuilder
+    private var priceView: some View {
+        if item.isQuoteProduct {
+            Text("가격 문의")
+                .font(.custom(EUMFontName.bold, size: 16, relativeTo: .body))
+                .tracking(-0.08)
+                .foregroundStyle(EUMColor.text2SwiftUI)
+        } else if let price = item.price, let originalPrice = item.originalPrice, !item.isSoldOut {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(CartItem.wonText(originalPrice))
+                    .font(.custom(EUMFontName.bold, size: 11, relativeTo: .caption2))
+                    .strikethrough()
+                    .foregroundStyle(EUMColor.strikePriceSwiftUI)
+                    .frame(height: 22, alignment: .leading)
+                Text(CartItem.wonText(price))
+                    .font(.custom(EUMFontName.bold, size: 16, relativeTo: .body))
+                    .foregroundStyle(EUMColor.salePriceSwiftUI)
+                    .frame(height: 22, alignment: .leading)
+            }
+            .tracking(-0.08)
+        } else {
+            Text(item.price.map(CartItem.wonText) ?? "")
+                .font(.custom(EUMFontName.bold, size: 16, relativeTo: .body))
+                .tracking(-0.08)
+                .foregroundStyle(item.isSoldOut ? EUMColor.text3SwiftUI : EUMColor.text1SwiftUI)
+        }
+    }
+
+    private func badge(_ title: String, foreground: Color, background: Color, outlined: Bool) -> some View {
+        Text(title)
+            .font(EUMTypography.labelExtraSmall)
+            .foregroundStyle(foreground)
+            .padding(.horizontal, 6)
+            .frame(height: 20)
+            .background(background, in: RoundedRectangle(cornerRadius: EUMRadius.small))
+            .padding(.trailing, 32)
+            .overlay {
+                if outlined {
+                    RoundedRectangle(cornerRadius: EUMRadius.small).strokeBorder(EUMColor.lineStrongSwiftUI, lineWidth: 1)
+                }
+            }
     }
 
     private var productTitle: some View {
@@ -119,11 +147,14 @@ struct CartItemRow: View {
             Text(item.title)
                 .font(EUMTypography.labelMedium)
                 .tracking(-0.07)
-                .foregroundStyle(item.isSoldOut ? EUMColor.text3SwiftUI : EUMColor.text1SwiftUI)
+                .foregroundStyle(item.isSoldOut ? EUMColor.text2SwiftUI : EUMColor.text1SwiftUI)
                 .lineLimit(1)
+                .eumLineHeight(20, fontName: EUMFontName.medium, size: 14)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        // Keeps the title clear of the remove button in the top-right corner.
+        .padding(.trailing, 32)
         .accessibilityLabel("\(item.title) 상품 상세")
     }
 
@@ -194,11 +225,6 @@ struct CartQuoteGroupHeader: View {
                     .underline()
                     .buttonStyle(.plain)
             }
-            Text("가격 문의·품절 상품은 주문에서 제외됩니다.\n가격 문의 상품은 견적 문의로 구매할 수 있습니다.")
-                .font(EUMTypography.bodySmall)
-                .tracking(-0.07)
-                .foregroundStyle(EUMColor.text3SwiftUI)
-                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, EUMSpacing.homeContentInset)
         .padding(.top, 24)

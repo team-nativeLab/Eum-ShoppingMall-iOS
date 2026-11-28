@@ -6,7 +6,8 @@ struct HomeView: View {
     @StateObject private var contactInquiryViewModel = ContactInquiryHistoryViewModel()
     @StateObject private var returnHistoryViewModel = ReturnHistoryViewModel()
     @StateObject private var withdrawalNoticeViewModel = AccountWithdrawalNoticeViewModel()
-    @State private var searchText = ""
+    @State private var searchText = DebugLaunchState.matches("A-06b") ? "안전모"
+        : DebugLaunchState.matches("A-06z") ? SearchResultsViewModel.mockEmptyResultQuery : ""
     @State private var navigation = HomeNavigationState()
     @State private var isShowingDrawer = false
     @State private var isGuestAccount = false

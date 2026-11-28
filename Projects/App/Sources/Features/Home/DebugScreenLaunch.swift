@@ -33,7 +33,8 @@ enum DebugScreenLaunch {
         "A-14", "A-27", "A-27r", "A-27z", "A-28", "A-28n", "A-28d",
         "A-09c", "A-09c-p", "A-09t", "A-09t-in",
         "A-35g", "A-35p", "A-35t", "A-35l", "A-36o", "A-36u", "A-36v", "A-39", "A-39p",
-        "A-33", "A-34", "A-46", "A-47", "A-48"
+        "A-33", "A-34", "A-46", "A-47", "A-48",
+        "A-06b", "A-06z", "A-07h", "A-07h2", "A-05s", "A-05sh"
     ]
 
     /// Receipt states for A-09c, A-09c-p, A-09t and A-09t-in (Figma shows bank transfer selected).
@@ -88,10 +89,10 @@ enum DebugScreenLaunch {
         case "A-02": return [.tab(.home)]
         case "A-03", "A-33", "A-34": return [.tab(.category)]
         case "A-04", "A-48": return [.destination(.productList(HomeProductListSelection(title: "전체 제품", products: products)))]
-        case "A-05": return pricedProduct.map { [.destination(.product($0))] }
-        case "A-05h": return hiddenPriceProduct.map { [.destination(.product($0))] }
-        case "A-06": return [.tab(.search)]
-        case "A-07": return [.tab(.cart)]
+        case "A-05", "A-05s": return pricedProduct.map { [.destination(.product($0))] }
+        case "A-05h", "A-05sh": return hiddenPriceProduct.map { [.destination(.product($0))] }
+        case "A-06", "A-06b", "A-06z": return [.tab(.search)]
+        case "A-07", "A-07h", "A-07h2": return [.tab(.cart)]
         case "A-08", "A-47": return [.destination(.checkoutAddress)]
         case "A-09", "A-09c", "A-09c-p", "A-09t", "A-09t-in": return [.destination(.checkoutPayment)]
         case "A-10": return [.destination(.checkoutComplete(.creditCard))]

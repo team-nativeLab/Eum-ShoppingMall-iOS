@@ -1,48 +1,5 @@
 import SwiftUI
 
-struct CartItem: Identifiable, Equatable {
-    let id: String
-    let title: String
-    let option: String
-    let isSoldOut: Bool
-    var quantity: Int
-    var isSelected: Bool
-    var isQuoteProduct = false
-
-    static let mockItems = [
-        CartItem(id: "cart-1", title: "제품명", option: "사이즈 L", isSoldOut: false, quantity: 1, isSelected: true),
-        CartItem(id: "cart-2", title: "제품명", option: "사이즈 L", isSoldOut: false, quantity: 1, isSelected: true),
-        CartItem(id: "cart-3", title: "제품명", option: "사이즈 L", isSoldOut: true, quantity: 1, isSelected: false)
-    ]
-
-    static let mixedPricingItems = [
-        CartItem(id: "cart-priced-1", title: "제품명", option: "사이즈 L", isSoldOut: false, quantity: 1, isSelected: true),
-        CartItem(id: "cart-priced-2", title: "제품명", option: "사이즈 L", isSoldOut: false, quantity: 1, isSelected: true),
-        CartItem(id: "cart-quote-1", title: "제품명", option: "사이즈 L", isSoldOut: false, quantity: 1, isSelected: false, isQuoteProduct: true)
-    ]
-
-    static let zeroOrderItems = [
-        CartItem(
-            id: "cart-zero-quote-1",
-            title: "제품명",
-            option: "사이즈 L",
-            isSoldOut: false,
-            quantity: 1,
-            isSelected: false,
-            isQuoteProduct: true
-        ),
-        CartItem(
-            id: "cart-zero-quote-2",
-            title: "제품명",
-            option: "사이즈 L",
-            isSoldOut: false,
-            quantity: 1,
-            isSelected: false,
-            isQuoteProduct: true
-        )
-    ]
-}
-
 @MainActor
 final class CartViewModel: ObservableObject {
     @Published private(set) var items: [CartItem]
@@ -61,6 +18,18 @@ final class CartViewModel: ObservableObject {
 
     var quoteItemCount: Int {
         items.filter(\.isQuoteProduct).count
+    }
+
+    /// Items left out of the order (price on request or sold out).
+    var excludedItemCount: Int {
+        items.filter { $0.isQuoteProduct || $0.isSoldOut }.count
+    }
+
+    /// Sum of the selected, orderable items.
+    var orderTotal: Int {
+        items
+            .filter { $0.isSelected && !$0.isSoldOut && !$0.isQuoteProduct }
+            .reduce(0) { $0 + ($1.price ?? 0) * $1.quantity }
     }
 
     var allAvailableItemsSelected: Bool {
@@ -105,6 +74,13 @@ struct CartView: View {
         case zeroOrder
     }
 
+    /// Debug-only cart states for Figma A-07h (mixed pricing) and A-07h2 (nothing orderable).
+    private static var debugPresentation: Presentation {
+        if DebugLaunchState.matches("A-07h") { return .mixedPricing }
+        if DebugLaunchState.matches("A-07h2") { return .zeroOrder }
+        return .standard
+    }
+
     @StateObject private var viewModel: CartViewModel
     @State private var presentedMessage: String?
 
@@ -124,6 +100,7 @@ struct CartView: View {
         onQuoteRequest: @escaping (CartItem) -> Void
     ) {
         self.cartCount = cartCount
+        let presentation = presentation == .standard ? Self.debugPresentation : presentation
         self.presentation = presentation
         self.onSelectTab = onSelectTab
         self.onCheckout = onCheckout
@@ -197,7 +174,7 @@ struct CartView: View {
                 selectionBar
 
                 if presentation == .mixedPricing {
-                    groupHeader(title: "주문 가능한 상품 (\(viewModel.selectionItemCount))")
+                    groupHeader(title: "주문 가능 상품 (\(viewModel.selectionItemCount))")
                 }
 
                 VStack(spacing: 0) {
@@ -208,7 +185,6 @@ struct CartView: View {
                             onQuantityChange: { viewModel.changeQuantity(itemID: item.id, by: $0) },
                             onRemove: { viewModel.remove(itemID: item.id) },
                             onOptionChange: { onProductTap(item) },
-                            onQuoteRequest: { onQuoteRequest(item) },
                             onProductTap: { onProductTap(item) }
                         )
                     }
@@ -216,7 +192,7 @@ struct CartView: View {
 
                 if presentation != .standard {
                     CartQuoteGroupHeader(
-                        count: viewModel.items.filter { $0.isQuoteProduct || $0.isSoldOut }.count,
+                        count: viewModel.excludedItemCount,
                         onQuoteRequest: {
                             if let quoteItem = viewModel.items.first(where: \.isQuoteProduct) {
                                 onQuoteRequest(quoteItem)
@@ -230,7 +206,6 @@ struct CartView: View {
                             onQuantityChange: { viewModel.changeQuantity(itemID: quoteItem.id, by: $0) },
                             onRemove: { viewModel.remove(itemID: quoteItem.id) },
                             onOptionChange: { onProductTap(quoteItem) },
-                            onQuoteRequest: { onQuoteRequest(quoteItem) },
                             onProductTap: { onProductTap(quoteItem) }
                         )
                     }
@@ -300,8 +275,10 @@ struct CartView: View {
 
     private var priceSummary: some View {
         VStack(spacing: 12) {
-            summaryRow(title: "상품금액", value: presentation == .zeroOrder ? "₩0" : "₩00,000")
-            summaryRow(title: "배송비", value: "₩0")
+            VStack(spacing: 8) {
+                summaryRow(title: "상품금액", value: CartItem.wonText(viewModel.orderTotal))
+                summaryRow(title: "배송비", value: "₩0")
+            }
 
             Rectangle()
                 .fill(EUMColor.lineSwiftUI)
@@ -312,8 +289,8 @@ struct CartView: View {
                     .font(EUMTypography.labelLarge)
                     .tracking(-0.08)
                 Spacer()
-                Text(presentation == .zeroOrder ? "₩0" : "₩00,000")
-                    .font(EUMTypography.heading2)
+                Text(CartItem.wonText(viewModel.orderTotal))
+                    .font(.custom(EUMFontName.bold, size: 24, relativeTo: .title))
                     .tracking(-0.36)
             }
             .foregroundStyle(EUMColor.text1SwiftUI)
@@ -340,20 +317,23 @@ struct CartView: View {
 
     private var bottomArea: some View {
         VStack(spacing: 0) {
-            if presentation == .mixedPricing {
-                HStack(spacing: 6) {
-                    Image(systemName: "info.circle")
-                        .font(.system(size: 14, weight: .medium))
+            if presentation != .standard && viewModel.excludedItemCount > 0 {
+                // Figma HF/NoticeInline (danger) above the bottom CTA.
+                HStack(spacing: 8) {
+                    Image("LoginInfo")
+                        .renderingMode(.template)
+                        .resizable()
+                        .frame(width: 16, height: 16)
                         .accessibilityHidden(true)
-                    Text("가격 문의·품절 상품 \(viewModel.items.filter { $0.isQuoteProduct || $0.isSoldOut }.count)개는 주문에서 제외됩니다.")
-                        .font(EUMTypography.captionMedium)
+                    Text("가격 문의·품절 상품 \(viewModel.excludedItemCount)개는 주문에서 제외됩니다.")
+                        .font(EUMTypography.bodySmall)
                         .tracking(-0.07)
                     Spacer(minLength: 0)
                 }
-                .foregroundStyle(EUMColor.text3SwiftUI)
+                .foregroundStyle(EUMColor.dangerSwiftUI)
                 .padding(.horizontal, EUMSpacing.homeContentInset)
-                .padding(.vertical, 8)
-                .background(EUMColor.surfaceSwiftUI)
+                .padding(.vertical, 10)
+                .background(EUMColor.dangerBackgroundSwiftUI)
             }
             EUMButton(title: bottomActionTitle, size: .large) {
                 if presentation == .zeroOrder {
@@ -376,6 +356,6 @@ struct CartView: View {
         if presentation == .zeroOrder {
             return "담은 상품으로 견적 문의 (\(viewModel.quoteItemCount))"
         }
-        return "₩00,000 주문하기 (\(viewModel.selectedCount))"
+        return "\(CartItem.wonText(viewModel.orderTotal)) 주문하기 (\(viewModel.selectedCount))"
     }
 }

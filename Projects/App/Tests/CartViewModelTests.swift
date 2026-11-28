@@ -76,4 +76,24 @@ final class CartViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.items.count, 2)
         XCTAssertEqual(viewModel.quoteItemCount, 2)
     }
+
+    func testOrderTotalSumsSelectedOrderableItems() {
+        let viewModel = CartViewModel(items: CartItem.mixedPricingItems)
+
+        XCTAssertEqual(viewModel.orderTotal, 72_000)
+        XCTAssertEqual(viewModel.excludedItemCount, 1)
+
+        viewModel.changeQuantity(itemID: "cart-priced-2", by: 1)
+        XCTAssertEqual(viewModel.orderTotal, 126_000)
+
+        viewModel.toggleSelection(itemID: "cart-priced-1")
+        XCTAssertEqual(viewModel.orderTotal, 108_000)
+    }
+
+    func testZeroOrderCartHasNoTotal() {
+        let viewModel = CartViewModel(items: CartItem.zeroOrderItems)
+
+        XCTAssertEqual(viewModel.orderTotal, 0)
+        XCTAssertEqual(CartItem.wonText(viewModel.orderTotal), "₩0")
+    }
 }

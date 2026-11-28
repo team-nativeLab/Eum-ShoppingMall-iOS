@@ -37,9 +37,9 @@ final class ProductOptionsSheetViewModel: ObservableObject {
 }
 
 struct ProductOptionsSheet: View {
-    @Environment(\.dismiss) private var dismiss
     @StateObject private var viewModel = ProductOptionsSheetViewModel()
 
+    let onDismiss: () -> Void
     let onAddToCart: () -> Void
     let onPrimaryAction: () -> Void
     let isPriceHidden: Bool
@@ -53,11 +53,17 @@ struct ProductOptionsSheet: View {
                 totalGroup
             }
             .padding(20)
-            .frame(maxHeight: .infinity, alignment: .top)
 
             bottomActions
         }
-        .background(EUMColor.backgroundSwiftUI)
+        // Figma BottomSheet: white panel with 12 pt top corners that runs under the home indicator.
+        .background {
+            UnevenRoundedRectangle(topLeadingRadius: 12, topTrailingRadius: 12)
+                .fill(EUMColor.backgroundSwiftUI)
+                .shadow(color: EUMColor.text1SwiftUI.opacity(0.16), radius: 16, x: 0, y: -8)
+                .ignoresSafeArea(edges: .bottom)
+        }
+        .accessibilityAddTraits(.isModal)
     }
 
     private var header: some View {
@@ -77,7 +83,7 @@ struct ProductOptionsSheet: View {
                 Spacer()
 
                 Button {
-                    dismiss()
+                    onDismiss()
                 } label: {
                     Image("ProductOptionClose")
                         .resizable()
@@ -92,8 +98,6 @@ struct ProductOptionsSheet: View {
             .padding(.trailing, 8)
             .frame(height: 56)
         }
-        .background(EUMColor.backgroundSwiftUI)
-        .shadow(color: EUMColor.text1SwiftUI.opacity(0.04), radius: 8, x: 0, y: 4)
     }
 
     private var optionGroup: some View {
@@ -138,7 +142,7 @@ struct ProductOptionsSheet: View {
                 .padding(.horizontal, 14)
                 .frame(height: 48)
                 .background(EUMColor.backgroundSwiftUI)
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(EUMColor.text3SwiftUI, lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(EUMColor.lineControlSwiftUI, lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: 8))
             }
             .accessibilityLabel("사이즈 선택")
@@ -181,8 +185,8 @@ struct ProductOptionsSheet: View {
             }
         }
         .padding(16)
-        .frame(height: 108)
-        .background(EUMColor.backgroundSubtleSwiftUI)
+        .frame(height: 106)
+        .background(EUMColor.backgroundSwiftUI)
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(EUMColor.lineSwiftUI, lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: 12))
     }
@@ -198,8 +202,9 @@ struct ProductOptionsSheet: View {
                     .frame(width: 16, height: 16)
                     .frame(width: 40, height: 40)
             }
+            // Figma keeps the minus icon at full contrast; only the tap is ignored at quantity 1.
             .buttonStyle(.plain)
-            .disabled(viewModel.quantity(for: size) <= 1)
+            .allowsHitTesting(viewModel.quantity(for: size) > 1)
             .accessibilityLabel("사이즈 \(size) 수량 감소")
 
             Text("\(viewModel.quantity(for: size))")
@@ -282,7 +287,7 @@ struct ProductOptionsSheet: View {
                 size: .large
             ) {
                 onAddToCart()
-                dismiss()
+                onDismiss()
             }
             .accessibilityIdentifier("product-options-add-to-cart")
 
@@ -292,7 +297,7 @@ struct ProductOptionsSheet: View {
                 size: .large
             ) {
                 onPrimaryAction()
-                dismiss()
+                onDismiss()
             }
             .accessibilityIdentifier("product-options-primary-action")
         }
