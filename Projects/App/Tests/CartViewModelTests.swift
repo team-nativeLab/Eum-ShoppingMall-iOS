@@ -96,4 +96,25 @@ final class CartViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.orderTotal, 0)
         XCTAssertEqual(CartItem.wonText(viewModel.orderTotal), "₩0")
     }
+
+    func testShippingFeeAppliesBelowFreeShippingThreshold() {
+        let viewModel = CartViewModel(items: CartItem.mixedPricingItems)
+        viewModel.applyShippingPolicy(CartShippingPolicy(fee: 5_000, freeShippingThreshold: 100_000))
+
+        XCTAssertEqual(viewModel.shippingFee, 5_000)
+        XCTAssertEqual(viewModel.paymentTotal, 77_000)
+
+        viewModel.changeQuantity(itemID: "cart-priced-1", by: 2)
+        XCTAssertEqual(viewModel.orderTotal, 108_000)
+        XCTAssertEqual(viewModel.shippingFee, 0)
+        XCTAssertEqual(viewModel.paymentTotal, 108_000)
+    }
+
+    func testEmptyOrderHasNoShippingFee() {
+        let viewModel = CartViewModel(items: CartItem.zeroOrderItems)
+        viewModel.applyShippingPolicy(CartShippingPolicy(fee: 5_000, freeShippingThreshold: 100_000))
+
+        XCTAssertEqual(viewModel.shippingFee, 0)
+        XCTAssertEqual(viewModel.paymentTotal, 0)
+    }
 }
