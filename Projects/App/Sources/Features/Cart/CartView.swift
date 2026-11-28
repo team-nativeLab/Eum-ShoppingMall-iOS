@@ -4,8 +4,30 @@ import SwiftUI
 final class CartViewModel: ObservableObject {
     @Published private(set) var items: [CartItem]
 
+    @Published private(set) var shippingPolicy: CartShippingPolicy?
+
     init(items: [CartItem] = CartItem.mockItems) {
         self.items = items
+    }
+
+    /// Shipping fee under the server policy: charged below the free-shipping threshold, free for an empty order.
+    var shippingFee: Int {
+        guard let shippingPolicy, orderTotal > 0 else { return 0 }
+        if let threshold = shippingPolicy.freeShippingThreshold, orderTotal >= threshold { return 0 }
+        return shippingPolicy.fee
+    }
+
+    var paymentTotal: Int { orderTotal + shippingFee }
+
+    func applyShippingPolicy(_ policy: CartShippingPolicy) {
+        shippingPolicy = policy
+    }
+
+    /// Loads `GET /api/v1/shipping-policy`. Local sample runs keep the Figma totals (free shipping).
+    func loadShippingPolicy() async {
+        guard !CatalogRepository.usesLocalSamples, let storefront = AppServices.shared.api?.storefront,
+              let response = try? await storefront.shippingPolicy() else { return }
+        applyShippingPolicy(CartShippingPolicy(response))
     }
 
     var selectedCount: Int {
@@ -126,6 +148,7 @@ struct CartView: View {
                 onSelect: onSelectTab
             )
         }
+        .task { await viewModel.loadShippingPolicy() }
         .background(EUMColor.backgroundSubtleSwiftUI.ignoresSafeArea())
         .alert("안내", isPresented: Binding(
             get: { presentedMessage != nil },
@@ -277,7 +300,7 @@ struct CartView: View {
         VStack(spacing: 12) {
             VStack(spacing: 8) {
                 summaryRow(title: "상품금액", value: CartItem.wonText(viewModel.orderTotal))
-                summaryRow(title: "배송비", value: "₩0")
+                summaryRow(title: "배송비", value: CartItem.wonText(viewModel.shippingFee))
             }
 
             Rectangle()
@@ -289,7 +312,7 @@ struct CartView: View {
                     .font(EUMTypography.labelLarge)
                     .tracking(-0.08)
                 Spacer()
-                Text(CartItem.wonText(viewModel.orderTotal))
+                Text(CartItem.wonText(viewModel.paymentTotal))
                     .font(.custom(EUMFontName.bold, size: 24, relativeTo: .title))
                     .tracking(-0.36)
             }
@@ -356,6 +379,6 @@ struct CartView: View {
         if presentation == .zeroOrder {
             return "담은 상품으로 견적 문의 (\(viewModel.quoteItemCount))"
         }
-        return "\(CartItem.wonText(viewModel.orderTotal)) 주문하기 (\(viewModel.selectedCount))"
+        return "\(CartItem.wonText(viewModel.paymentTotal)) 주문하기 (\(viewModel.selectedCount))"
     }
 }
