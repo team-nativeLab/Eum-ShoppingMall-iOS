@@ -16,6 +16,7 @@ struct AuthenticationFlowView: View {
     @State private var passwordLookupOrigin = Screen.login
     @State private var presentedMessage: String?
     let onClose: () -> Void
+    var onLoginSuccess: (() -> Void)?
 
     /// Debug builds can open a specific auth screen with `-debug-screen <Figma code>`.
     private static var initialScreen: Screen {
@@ -44,6 +45,7 @@ struct AuthenticationFlowView: View {
                     onSignUpTap: { screen = .signUp },
                     onEmailLookupTap: { screen = .emailLookup },
                     onPasswordLookupTap: showPasswordLookup,
+                    onLoginSuccess: onLoginSuccess,
                     initialErrorState: DebugLaunchState.matches("A-13e")
                 )
             case .signUp:
