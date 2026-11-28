@@ -118,6 +118,8 @@ final class ReturnRequestViewModel: ObservableObject {
     init(order: OrderHistoryItem) {
         self.order = order
         selectedKind = [.awaitingPayment, .paymentComplete, .preparing].contains(order.status) ? .cancel : .returning
+        if DebugLaunchState.matches("A-19a") { selectedKind = .cancel }
+        if DebugLaunchState.matches("A-19b") { selectedKind = .exchange }
     }
 
     var canSubmit: Bool { !selectedProductIDs.isEmpty }

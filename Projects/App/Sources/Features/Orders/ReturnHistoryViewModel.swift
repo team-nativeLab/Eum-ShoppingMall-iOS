@@ -94,6 +94,15 @@ final class ReturnHistoryViewModel: ObservableObject {
 
     init(items: [ReturnHistoryItem]? = nil) {
         self.items = items ?? (AccountSampleData.isEmpty ? [] : ReturnHistoryItem.samples)
+        applyDebugState()
+    }
+
+    /// Debug-only states for the A-19l filter frames and the list after a withdrawal.
+    private func applyDebugState() {
+        if DebugLaunchState.matches("A-19l-c") { selectedFilter = .cancellation }
+        if DebugLaunchState.matches("A-19l-r") { selectedFilter = .returnRequest }
+        if DebugLaunchState.matches("A-19l-x") { selectedFilter = .exchange }
+        if DebugLaunchState.matches("A-19l-w"), !items.isEmpty { items[0].status = .withdrawn }
     }
 
     var filteredItems: [ReturnHistoryItem] {
