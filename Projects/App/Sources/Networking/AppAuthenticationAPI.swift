@@ -154,6 +154,18 @@ actor AppAuthSession {
         }
     }
 
+    /// Runs an authorized call, refreshing the access token once when it is missing or rejected (401).
+    func authorized<T>(_ call: (String) async throws -> T) async throws -> T {
+        guard let token = currentAccessToken() else {
+            return try await call(try await refresh().accessToken)
+        }
+        do {
+            return try await call(token)
+        } catch APIClientError.httpFailure(statusCode: 401, _) {
+            return try await call(try await refresh().accessToken)
+        }
+    }
+
     func logout() async {
         let accessToken = try? accessTokenStore.load()
         if let refreshToken = try? refreshTokenStore.load() {

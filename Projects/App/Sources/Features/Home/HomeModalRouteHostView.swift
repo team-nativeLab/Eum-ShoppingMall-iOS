@@ -22,14 +22,13 @@ struct HomeModalRouteHostView: View {
     let onHome: () -> Void
     let onWithdrawal: () -> Void
     let onLogout: () -> Void
+    var onLoginSuccess: () -> Void = {}
 
     @ViewBuilder
     var body: some View {
         switch route {
-        case .authentication:
-            AuthenticationFlowView(onClose: onBack)
-        case .settingsLogin:
-            AuthenticationFlowView(onClose: onBack)
+        case .authentication, .settingsLogin:
+            AuthenticationFlowView(onClose: onBack, onLoginSuccess: onLoginSuccess)
         case .quoteInquiry, .accountCollection:
             HomeAccountRouteView(
                 route: route,
