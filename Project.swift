@@ -31,7 +31,7 @@ let project = Project(
             buildableFolders: ["Projects/App/Sources"],
             settings: .settings(base: [
                 "CODE_SIGNING_ALLOWED": "NO",
-                "ASSETCATALOG_COMPILER_APPICON_NAME": "",
+                "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
                 "EUM_API_BASE_URL": "https://eum.https.gsmsv.site"
             ])
         ),
