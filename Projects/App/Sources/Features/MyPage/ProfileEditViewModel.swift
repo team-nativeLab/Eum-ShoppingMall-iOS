@@ -3,20 +3,55 @@ import Foundation
 
 @MainActor
 final class ProfileEditViewModel: ObservableObject {
-    let email = "example@email.com"
-    let businessNumber = "000-00-00000"
+    @Published private(set) var email = ""
+    let businessNumber = ""
 
-    @Published var name = "홍길동"
-    @Published var phoneNumber = "010-0000-0000"
-    @Published var companyName = "회사명"
+    @Published var name = ""
+    @Published var phoneNumber = ""
+    @Published var companyName = ""
     @Published var department = ""
-    @Published var agreesToSMS = true
+    @Published var agreesToSMS = false
     @Published var agreesToEmail = false
+    @Published private(set) var isSaving = false
 
-    let businessNumberNotice = "사업자등록번호 변경은 고객센터로 문의해 주세요."
-    let marketingNotice = "주문·배송 알림은 수신 동의와 관계없이 발송됩니다."
+    let businessNumberNotice = "서버가 사업자 상세 정보를 제공하지 않아 이 항목은 편집할 수 없습니다."
+    let marketingNotice = "현재 서버는 SMS·이메일별 동의 상태를 제공하지 않아 이 화면에서는 변경할 수 없습니다."
 
-    func save() -> String {
-        "회원 정보 저장은 계정 서비스 연동 후 이용할 수 있어요."
+    private let updateProfile: (String, String?) async throws -> Void
+
+    init(updateProfile: ((String, String?) async throws -> Void)? = nil) {
+        self.updateProfile = updateProfile ?? { name, phone in
+            _ = try await AppServices.shared.updateMyProfile(name: name, phone: phone)
+        }
+    }
+
+    func load() async {
+        await AccountStore.shared.reload()
+        guard let profile = AccountStore.shared.profile else { return }
+        email = profile.email ?? ""
+        name = profile.name ?? ""
+        phoneNumber = profile.phone ?? ""
+    }
+
+    func save() async -> String {
+        guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return "이름을 입력해 주세요."
+        }
+        isSaving = true
+        defer { isSaving = false }
+        do {
+            try await updateProfile(name.trimmingCharacters(in: .whitespacesAndNewlines), phoneNumber.isEmpty ? nil : phoneNumber)
+            return "회원 정보가 저장됐습니다."
+        } catch {
+            return Self.message(for: error)
+        }
+    }
+
+    private static func message(for error: Error) -> String {
+        if case let APIClientError.httpFailure(_, payload) = error, let message = payload?.message, !message.isEmpty {
+            return message
+        }
+        if error is URLError { return "네트워크 연결을 확인한 뒤 다시 시도해 주세요." }
+        return "회원 정보를 저장하지 못했습니다. 다시 시도해 주세요."
     }
 }

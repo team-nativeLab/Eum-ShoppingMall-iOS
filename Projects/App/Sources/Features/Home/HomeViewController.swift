@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 @MainActor
-final class HomeViewController: UIViewController {
+final class HomeViewController: UIViewController, UIGestureRecognizerDelegate {
     private let viewModel: HomeViewModel
 
     init(viewModel: HomeViewModel) {
@@ -32,5 +32,32 @@ final class HomeViewController: UIViewController {
         ])
 
         hostingController.didMove(toParent: self)
+
+        let keyboardDismissTap = UITapGestureRecognizer(target: self, action: #selector(dismissKeyboard))
+        keyboardDismissTap.cancelsTouchesInView = false
+        keyboardDismissTap.delegate = self
+        view.addGestureRecognizer(keyboardDismissTap)
+    }
+
+    @objc private func dismissKeyboard() {
+        guard view.findFirstResponder() != nil else { return }
+        view.endEditing(true)
+    }
+
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
+    ) -> Bool {
+        true
+    }
+}
+
+private extension UIView {
+    func findFirstResponder() -> UIView? {
+        if isFirstResponder { return self }
+        for subview in subviews {
+            if let responder = subview.findFirstResponder() { return responder }
+        }
+        return nil
     }
 }

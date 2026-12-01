@@ -224,6 +224,8 @@ struct SearchResultsView: View {
                 .padding(.bottom, 32)
             }
             .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+            .refreshable { await viewModel.search(searchText) }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }

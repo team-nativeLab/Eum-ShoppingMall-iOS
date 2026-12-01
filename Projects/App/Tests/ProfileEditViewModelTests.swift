@@ -3,20 +3,39 @@ import XCTest
 
 @MainActor
 final class ProfileEditViewModelTests: XCTestCase {
-    func testEditProfileStartsWithFigmaSampleValues() {
-        let viewModel = ProfileEditViewModel()
+    func testSaveSendsEditableServerFieldsAndReportsSuccess() async {
+        let viewModel = ProfileEditViewModel(updateProfile: { name, phone in
+            XCTAssertEqual(name, "김이음")
+            XCTAssertEqual(phone, "01012345678")
+        })
+        viewModel.name = " 김이음 "
+        viewModel.phoneNumber = "01012345678"
 
-        XCTAssertEqual(viewModel.email, "example@email.com")
-        XCTAssertEqual(viewModel.name, "홍길동")
-        XCTAssertEqual(viewModel.phoneNumber, "010-0000-0000")
-        XCTAssertEqual(viewModel.businessNumber, "000-00-00000")
-        XCTAssertTrue(viewModel.agreesToSMS)
-        XCTAssertFalse(viewModel.agreesToEmail)
+        let result = await viewModel.save()
+        XCTAssertEqual(result, "회원 정보가 저장됐습니다.")
+        XCTAssertFalse(viewModel.isSaving)
     }
 
-    func testSaveExplainsServiceIsNotConnected() {
-        let viewModel = ProfileEditViewModel()
+    func testSaveRequiresName() async {
+        let viewModel = ProfileEditViewModel(updateProfile: { _, _ in
+            XCTFail("Must not update an invalid profile")
+        })
+        viewModel.name = "  "
 
-        XCTAssertEqual(viewModel.save(), "회원 정보 저장은 계정 서비스 연동 후 이용할 수 있어요.")
+        let result = await viewModel.save()
+        XCTAssertEqual(result, "이름을 입력해 주세요.")
+    }
+
+    func testSaveSurfacesServerValidationError() async {
+        let viewModel = ProfileEditViewModel(updateProfile: { _, _ in
+            throw APIClientError.httpFailure(
+                statusCode: 400,
+                payload: APIErrorPayload(code: "INVALID_INPUT", message: "이름을 확인해 주세요.", errors: nil)
+            )
+        })
+        viewModel.name = "홍길동"
+
+        let result = await viewModel.save()
+        XCTAssertEqual(result, "이름을 확인해 주세요.")
     }
 }

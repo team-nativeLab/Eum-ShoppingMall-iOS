@@ -19,6 +19,7 @@ struct PasswordChangeView: View {
                 .padding(.bottom, 32)
             }
             .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
         }
         .background(EUMColor.backgroundSubtleSwiftUI.ignoresSafeArea())
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -197,7 +198,7 @@ struct PasswordChangeView: View {
         VStack(spacing: 0) {
             Rectangle().fill(EUMColor.lineSwiftUI).frame(height: 1)
             EUMButton(title: "변경하기", size: .large) {
-                presentedMessage = viewModel.submitMessage()
+                Task { presentedMessage = await viewModel.submitMessage() }
             }
             .disabled(!viewModel.canChangePassword)
             .padding(.horizontal, 20)

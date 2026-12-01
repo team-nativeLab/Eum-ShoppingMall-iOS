@@ -37,4 +37,24 @@ final class OrderHistoryViewModelTests: XCTestCase {
         XCTAssertTrue(viewModel.filteredOrders.isEmpty)
     }
 
+    @MainActor
+    func testServerOrderSummaryMapsFieldsAndStatus() {
+        let summary = APIOrderSummary(
+            id: 7,
+            orderNo: "ORD-007",
+            status: "IN_TRANSIT",
+            orderName: "안전모 외 1건",
+            totalAmount: 42_000,
+            createdAt: "2026-12-01T10:00:00"
+        )
+
+        let order = OrderHistoryViewModel.historyItem(from: summary)
+
+        XCTAssertEqual(order?.id, "ORD-007")
+        XCTAssertEqual(order?.status, .inTransit)
+        XCTAssertEqual(order?.orderDate, "2026.12.01")
+        XCTAssertEqual(order?.productName, "안전모 외 1건")
+        XCTAssertEqual(order?.priceAndQuantity, "₩42,000 · 주문")
+    }
+
 }

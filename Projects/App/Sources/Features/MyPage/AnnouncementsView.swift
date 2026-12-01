@@ -1,43 +1,71 @@
 import SwiftUI
 
+@MainActor
 struct AnnouncementsView: View {
     let viewModel: AnnouncementsViewModel
     let onBack: () -> Void
     let onOpenAnnouncement: (AnnouncementItem) -> Void
+    @State private var announcements: [AnnouncementItem]
+    @State private var isLoading = false
+    @State private var errorMessage: String?
 
     init(
-        viewModel: AnnouncementsViewModel = AnnouncementsViewModel(),
+        viewModel: AnnouncementsViewModel? = nil,
         onBack: @escaping () -> Void,
         onOpenAnnouncement: @escaping (AnnouncementItem) -> Void
     ) {
-        self.viewModel = viewModel
+        let resolvedViewModel = viewModel ?? AnnouncementsViewModel()
+        self.viewModel = resolvedViewModel
+        _announcements = State(initialValue: resolvedViewModel.announcements)
         self.onBack = onBack
         self.onOpenAnnouncement = onOpenAnnouncement
     }
 
     var body: some View {
         Group {
-            if viewModel.isEmpty {
-                AnnouncementsEmptyView(onBack: onBack)
+            if announcements.isEmpty {
+                if isLoading {
+                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    VStack(spacing: 12) {
+                        AnnouncementsEmptyView(onBack: onBack)
+                        if let errorMessage {
+                            Text(errorMessage)
+                                .font(EUMTypography.bodySmall)
+                                .foregroundStyle(EUMColor.text3SwiftUI)
+                        }
+                    }
+                }
             } else {
                 VStack(spacing: 0) {
                     topBar
                     ScrollView {
                         LazyVStack(spacing: 0) {
-                            ForEach(viewModel.announcements) { announcement in
+                            ForEach(announcements) { announcement in
                                 announcementRow(announcement)
                             }
-                            ProgressView()
-                                .tint(EUMColor.text3SwiftUI)
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 64)
-                                .accessibilityLabel("공지사항을 불러오는 중")
                         }
                     }
                     .scrollIndicators(.hidden)
+                    .refreshable { await loadAnnouncements() }
                 }
                 .background(EUMColor.backgroundSubtleSwiftUI.ignoresSafeArea())
             }
+        }
+        .task { await loadAnnouncements() }
+    }
+
+    @MainActor
+    private func loadAnnouncements() async {
+        guard !CatalogRepository.usesLocalSamples, let api = AppServices.shared.api?.support else { return }
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            let page = try await api.notices(page: 0, size: 30)
+            announcements = page.content.compactMap(AnnouncementItem.map)
+            errorMessage = nil
+        } catch {
+            errorMessage = "공지사항을 불러오지 못했습니다. 네트워크 연결 후 다시 시도해 주세요."
         }
     }
 

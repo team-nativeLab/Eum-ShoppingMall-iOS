@@ -118,6 +118,8 @@ struct CategoryView: View {
                     .padding(.bottom, 24)
                 }
                 .scrollIndicators(.hidden)
+                .scrollDismissesKeyboard(.interactively)
+                .refreshable { await loadCategories() }
             }
 
             EUMTabBar(
