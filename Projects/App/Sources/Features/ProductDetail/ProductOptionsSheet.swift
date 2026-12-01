@@ -71,14 +71,14 @@ struct ProductOptionsSheet: View {
     @StateObject private var viewModel = ProductOptionsSheetViewModel()
 
     let onDismiss: () -> Void
-    let onAddToCart: ([ProductOptionSelection]) -> Void
+    let onAddToCart: ([ProductOptionSelection]) async -> Bool
     let onPrimaryAction: () -> Void
     let isPriceHidden: Bool
     let options: [ProductOptionChoice]?
 
     init(
         onDismiss: @escaping () -> Void,
-        onAddToCart: @escaping ([ProductOptionSelection]) -> Void,
+        onAddToCart: @escaping ([ProductOptionSelection]) async -> Bool,
         onPrimaryAction: @escaping () -> Void,
         isPriceHidden: Bool,
         options: [ProductOptionChoice]? = nil
@@ -337,8 +337,11 @@ struct ProductOptionsSheet: View {
                 size: .large
             ) {
                 guard !viewModel.selections.isEmpty else { return }
-                onAddToCart(viewModel.selections)
-                onDismiss()
+                Task {
+                    if await onAddToCart(viewModel.selections) {
+                        onDismiss()
+                    }
+                }
             }
             .disabled(viewModel.selections.isEmpty || (options != nil && viewModel.selections.contains(where: { $0.skuID == nil })))
             .accessibilityIdentifier("product-options-add-to-cart")

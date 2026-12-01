@@ -45,14 +45,14 @@ final class ProductDetailViewModel: ObservableObject {
         }
     }
 
-    func addToCart(_ selections: [ProductOptionSelection]) async {
+    func addToCart(_ selections: [ProductOptionSelection]) async -> Bool {
         guard !CatalogRepository.usesLocalSamples else {
             showCartConfirmation = true
-            return
+            return true
         }
         guard !selections.isEmpty, selections.allSatisfy({ $0.skuID != nil }) else {
             cartErrorMessage = "구매 가능한 상품 옵션을 선택해 주세요."
-            return
+            return false
         }
         isAddingToCart = true
         defer { isAddingToCart = false }
@@ -62,8 +62,10 @@ final class ProductDetailViewModel: ObservableObject {
                 _ = try await AppServices.shared.addMyCartItem(skuID: skuID, quantity: selection.quantity)
             }
             showCartConfirmation = true
+            return true
         } catch {
             cartErrorMessage = "장바구니에 담지 못했습니다. \(error.localizedDescription)"
+            return false
         }
     }
 }
@@ -164,7 +166,7 @@ struct ProductDetailView: View {
 
                     ProductOptionsSheet(
                         onDismiss: { viewModel.isOptionsPresented = false },
-                        onAddToCart: { selections in Task { await viewModel.addToCart(selections) } },
+                        onAddToCart: { selections in await viewModel.addToCart(selections) },
                         onPrimaryAction: {
                             viewModel.isOptionsPresented = false
                             if product.isPriceHidden {
@@ -174,7 +176,7 @@ struct ProductDetailView: View {
                             }
                         },
                         isPriceHidden: product.isPriceHidden,
-                        options: viewModel.productOptions
+                        options: CatalogRepository.usesLocalSamples ? nil : viewModel.productOptions
                     )
                     .transition(.move(edge: .bottom))
                 }
