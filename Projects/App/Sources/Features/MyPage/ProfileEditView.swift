@@ -45,8 +45,10 @@ struct ProfileEditView: View {
                 .padding(.bottom, 32)
             }
             .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
         }
         .background(EUMColor.backgroundSubtleSwiftUI.ignoresSafeArea())
+        .task { await viewModel.load() }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             saveAction
         }
@@ -134,14 +136,24 @@ struct ProfileEditView: View {
                     .foregroundStyle(EUMColor.text3SwiftUI)
             }
             VStack(spacing: 16) {
-                ProfileEditField(title: "회사명", text: $viewModel.companyName)
+                ProfileEditField(
+                    title: "회사명",
+                    text: .constant(viewModel.companyName),
+                    isDisabled: true,
+                    helper: viewModel.businessNumberNotice
+                )
                 ProfileEditField(
                     title: "사업자등록번호",
                     text: .constant(viewModel.businessNumber),
                     isDisabled: true,
                     helper: viewModel.businessNumberNotice
                 )
-                ProfileEditField(title: "담당 부서", placeholder: "부서명을 입력해 주세요", text: $viewModel.department)
+                ProfileEditField(
+                    title: "담당 부서",
+                    placeholder: "서버 연동 전",
+                    text: .constant(viewModel.department),
+                    isDisabled: true
+                )
             }
         }
     }
@@ -150,8 +162,8 @@ struct ProfileEditView: View {
         VStack(alignment: .leading, spacing: 12) {
             sectionTitle("수신 동의")
             VStack(alignment: .leading, spacing: 8) {
-                agreementRow("SMS 수신 동의", isSelected: $viewModel.agreesToSMS)
-                agreementRow("이메일 수신 동의", isSelected: $viewModel.agreesToEmail)
+                agreementRow("SMS 수신 동의", isSelected: $viewModel.agreesToSMS).disabled(true)
+                agreementRow("이메일 수신 동의", isSelected: $viewModel.agreesToEmail).disabled(true)
                 Text(viewModel.marketingNotice)
                     .font(EUMTypography.captionRegular)
                     .foregroundStyle(EUMColor.text3SwiftUI)
@@ -179,8 +191,9 @@ struct ProfileEditView: View {
                 .fill(EUMColor.lineSwiftUI)
                 .frame(height: 1)
             EUMButton(title: "저장", size: .large) {
-                presentedMessage = viewModel.save()
+                Task { presentedMessage = await viewModel.save() }
             }
+            .disabled(viewModel.isSaving)
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
         }

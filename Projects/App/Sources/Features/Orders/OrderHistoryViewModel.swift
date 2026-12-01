@@ -9,6 +9,8 @@ enum OrderHistoryStatus: String, CaseIterable, Identifiable {
     case preparing = "배송준비"
     case inTransit = "배송중"
     case delivered = "배송완료"
+    case cancelled = "취소완료"
+    case other = "기타"
 
     var id: String { rawValue }
 }
@@ -100,12 +102,20 @@ struct OrderHistoryItem: Identifiable, Equatable {
 final class OrderHistoryViewModel: ObservableObject {
     @Published var selectedStatus = OrderHistoryStatus.all
     @Published var selectedPeriod = OrderHistoryPeriod.threeMonths
+    @Published private(set) var orders: [OrderHistoryItem]
+    @Published private(set) var isLoading = false
+    @Published var errorMessage: String?
 
-    let orders: [OrderHistoryItem]
+    let usesLocalSamples: Bool
 
-    init(orders: [OrderHistoryItem] = OrderHistoryItem.samples, initialStatus: OrderHistoryStatus = .all) {
+    init(
+        orders: [OrderHistoryItem] = OrderHistoryItem.samples,
+        initialStatus: OrderHistoryStatus = .all,
+        usesLocalSamples: Bool = true
+    ) {
         self.orders = orders
         selectedStatus = initialStatus
+        self.usesLocalSamples = usesLocalSamples
     }
 
     var filteredOrders: [OrderHistoryItem] {
@@ -119,5 +129,80 @@ final class OrderHistoryViewModel: ObservableObject {
 
     func selectPeriod(_ period: OrderHistoryPeriod) {
         selectedPeriod = period
+    }
+
+    func loadOrders() async {
+        guard !usesLocalSamples else { return }
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            let page = try await AppServices.shared.myOrders()
+            orders = page.content.compactMap(Self.historyItem(from:))
+            errorMessage = nil
+        } catch is CancellationError {
+            return
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func cancelOrder(_ order: OrderHistoryItem) async -> Bool {
+        guard !usesLocalSamples else { return false }
+        do {
+            let response = try await AppServices.shared.cancelMyOrder(orderNo: order.orderNumber)
+            if let updated = Self.historyItem(from: response, fallback: order),
+               let index = orders.firstIndex(where: { $0.id == order.id }) {
+                orders[index] = updated
+            }
+            errorMessage = nil
+            return true
+        } catch is CancellationError {
+            return false
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
+        }
+    }
+
+    static func historyItem(from summary: APIOrderSummary) -> OrderHistoryItem? {
+        guard let orderNo = summary.orderNo, !orderNo.isEmpty else { return nil }
+        return OrderHistoryItem(
+            id: orderNo,
+            status: status(from: summary.status),
+            orderDate: displayDate(summary.createdAt),
+            orderNumber: orderNo,
+            productName: summary.orderName ?? "주문 상품",
+            priceAndQuantity: "₩\(summary.totalAmount.formatted()) · 주문"
+        )
+    }
+
+    static func historyItem(from detail: APIOrderDetail, fallback: OrderHistoryItem) -> OrderHistoryItem? {
+        guard let orderNo = detail.orderNo, !orderNo.isEmpty else { return fallback }
+        return OrderHistoryItem(
+            id: orderNo,
+            status: status(from: detail.status),
+            orderDate: displayDate(detail.createdAt) == "날짜 미상" ? fallback.orderDate : displayDate(detail.createdAt),
+            orderNumber: orderNo,
+            productName: detail.orderName ?? fallback.productName,
+            priceAndQuantity: "₩\(detail.totalAmount.formatted()) · 주문"
+        )
+    }
+
+    static func status(from rawValue: String?) -> OrderHistoryStatus {
+        switch rawValue?.uppercased() {
+        case "PAYMENT_PENDING", "PENDING_PAYMENT", "WAITING_FOR_PAYMENT", "UNPAID": .awaitingPayment
+        case "PAID", "PAYMENT_COMPLETED", "CONFIRMED": .paymentComplete
+        case "PREPARING", "SHIPPING_PREPARATION", "READY_TO_SHIP": .preparing
+        case "SHIPPING", "IN_TRANSIT", "DELIVERING": .inTransit
+        case "DELIVERED", "COMPLETED": .delivered
+        case "CANCELLED", "CANCELED": .cancelled
+        default: .other
+        }
+    }
+
+    private static func displayDate(_ value: String?) -> String {
+        guard let value, !value.isEmpty else { return "날짜 미상" }
+        let date = String(value.prefix(10))
+        return date.replacingOccurrences(of: "-", with: ".")
     }
 }

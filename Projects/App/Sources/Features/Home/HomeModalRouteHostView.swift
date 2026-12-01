@@ -113,7 +113,15 @@ struct HomeModalRouteHostView: View {
             AddressEditorRouteView(
                 address: address,
                 onBack: onBack,
-                onSave: { addressViewModel.save($0); onBack() }
+                onSave: { address in
+                    Task {
+                        if let message = await addressViewModel.save(address) {
+                            onMessage(message)
+                        } else {
+                            onBack()
+                        }
+                    }
+                }
             )
         }
     }

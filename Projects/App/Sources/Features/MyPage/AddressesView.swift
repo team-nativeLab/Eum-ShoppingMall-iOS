@@ -2,6 +2,7 @@ import SwiftUI
 
 struct AddressesView: View {
     @ObservedObject var viewModel: AddressesViewModel
+    @State private var presentedMessage: String?
 
     let onBack: () -> Void
     let onAdd: () -> Void
@@ -11,12 +12,19 @@ struct AddressesView: View {
         VStack(spacing: 0) {
             topBar
             if viewModel.addresses.isEmpty {
-                AccountEmptyState(
-                    title: "등록된 배송지가 없습니다",
-                    message: "배송지를 등록하면 주문 시\n빠르게 선택할 수 있어요."
-                )
-                .padding(20)
-                .frame(maxHeight: .infinity)
+                if viewModel.isLoading {
+                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    ScrollView {
+                        AccountEmptyState(
+                            title: viewModel.errorMessage == nil ? "등록된 배송지가 없습니다" : "배송지를 불러오지 못했습니다",
+                            message: viewModel.errorMessage ?? "배송지를 등록하면 주문 시\n빠르게 선택할 수 있어요."
+                        )
+                        .padding(20)
+                        .frame(minHeight: 300)
+                    }
+                    .refreshable { await viewModel.load() }
+                }
             } else {
             ScrollView {
                 VStack(spacing: 12) {
@@ -33,11 +41,22 @@ struct AddressesView: View {
                 .padding(.bottom, 32)
             }
             .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+            .refreshable { await viewModel.load() }
             }
         }
         .background((viewModel.addresses.isEmpty ? AccountEmptyState.background : EUMColor.backgroundSwiftUI).ignoresSafeArea())
         .safeAreaInset(edge: .bottom, spacing: 0) {
             addAddressAction
+        }
+        .task { await viewModel.load() }
+        .alert("안내", isPresented: Binding(
+            get: { presentedMessage != nil },
+            set: { if !$0 { presentedMessage = nil } }
+        )) {
+            Button("확인", role: .cancel) { presentedMessage = nil }
+        } message: {
+            Text(presentedMessage ?? "")
         }
     }
 
@@ -82,7 +101,7 @@ struct AddressesView: View {
                 Spacer()
                 if !address.isDefault {
                     EUMButton(title: "기본 설정", kind: .ghost, size: .small) {
-                        viewModel.setDefault(addressID: address.id)
+                        Task { presentedMessage = await viewModel.setDefault(addressID: address.id) }
                     }
                     .fixedSize(horizontal: true, vertical: false)
                 }
@@ -92,7 +111,7 @@ struct AddressesView: View {
                 .fixedSize(horizontal: true, vertical: false)
                 if !address.isDefault {
                     EUMButton(title: "삭제", kind: .secondary, size: .small) {
-                        viewModel.delete(addressID: address.id)
+                        Task { presentedMessage = await viewModel.delete(addressID: address.id) }
                     }
                     .fixedSize(horizontal: true, vertical: false)
                 }

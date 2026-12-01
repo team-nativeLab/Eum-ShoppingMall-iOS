@@ -27,7 +27,7 @@ final class AddressEditorViewModel: ObservableObject {
     }
 
     var phoneError: String? {
-        phoneNumber.range(of: #"^010-\d{4}-\d{4}$"#, options: .regularExpression) == nil
+        phoneNumber.range(of: #"^\d{2,3}-?\d{3,4}-?\d{4}$"#, options: .regularExpression) == nil
             ? "휴대폰 번호 형식이 올바르지 않습니다."
             : nil
     }

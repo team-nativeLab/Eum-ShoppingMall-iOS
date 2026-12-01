@@ -3,6 +3,7 @@ import SwiftUI
 struct SignUpView: View {
     @StateObject private var viewModel = SignUpViewModel()
     @State private var presentedMessage: String?
+    @State private var isShowingEmailCode = false
     @State private var isShowingTermsModal = DebugLaunchState.matches("A-39")
     @State private var isShowingPrivacyConsent = DebugLaunchState.matches("A-39p")
     @State private var isShowingMarketingConsent = DebugLaunchState.matches("A-56")
@@ -15,6 +16,7 @@ struct SignUpView: View {
                 formContent
             }
             .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
             bottomAction
         }
         .background(EUMColor.backgroundSubtleSwiftUI.ignoresSafeArea())
@@ -22,7 +24,10 @@ struct SignUpView: View {
             get: { presentedMessage != nil },
             set: { if !$0 { presentedMessage = nil } }
         )) {
-            Button("확인", role: .cancel) { presentedMessage = nil }
+            Button("확인", role: .cancel) {
+                presentedMessage = nil
+                if viewModel.isSignupComplete { onBack() }
+            }
         } message: {
             Text(presentedMessage ?? "")
         }
@@ -78,10 +83,13 @@ struct SignUpView: View {
         VStack(spacing: 20) {
             memberTypePicker
             emailRow
+            if isShowingEmailCode {
+                emailVerificationCodeFields
+            }
             passwordField
             passwordConfirmationField
             nameField
-            phoneVerification
+            phoneField
             if viewModel.isBusinessMember {
                 BusinessSignUpInformationView(viewModel: viewModel) { presentedMessage = $0 }
             }
@@ -122,14 +130,34 @@ struct SignUpView: View {
                 .keyboardType(.emailAddress)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-            EUMButton(title: "중복 확인", kind: .secondary, size: .medium) {
-                let canCheck = viewModel.markEmailChecked()
-                presentedMessage = canCheck
-                    ? "이메일 중복 확인은 서버 연동 후 이용할 수 있어요."
-                    : "올바른 이메일 주소를 입력해 주세요."
+            EUMButton(title: viewModel.hasSentEmailVerification ? "재전송" : "인증번호 받기", kind: .secondary, size: .medium) {
+                Task {
+                    presentedMessage = await viewModel.requestEmailVerification()
+                    isShowingEmailCode = viewModel.hasSentEmailVerification
+                }
             }
             .frame(width: 89)
             .padding(.top, 28)
+            .disabled(viewModel.isSendingEmailVerification)
+        }
+    }
+
+    private var emailVerificationCodeFields: some View {
+        HStack(spacing: 8) {
+            TextField("이메일 인증번호 6자리", text: $viewModel.emailVerificationCode)
+                .font(EUMTypography.bodyMedium)
+                .keyboardType(.asciiCapable)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .padding(.horizontal, 14)
+                .frame(height: 48)
+                .overlay(RoundedRectangle(cornerRadius: EUMRadius.button).stroke(EUMColor.text1SwiftUI, lineWidth: 1.5))
+                .accessibilityLabel("이메일 인증번호 6자리")
+            EUMButton(title: "확인", kind: .secondary, size: .medium) {
+                Task { presentedMessage = await viewModel.confirmEmailVerification() }
+            }
+            .frame(width: 60)
+            .disabled(viewModel.emailVerificationCode.count != 6)
         }
     }
 
@@ -166,35 +194,9 @@ struct SignUpView: View {
             .textContentType(.name)
     }
 
-    private var phoneVerification: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .bottom, spacing: 8) {
-                EUMTextField(title: "휴대폰 번호 *", placeholder: "010-0000-0000", text: $viewModel.phoneNumber)
-                    .keyboardType(.phonePad)
-                EUMButton(title: "재전송", kind: .secondary, size: .medium) {
-                    presentedMessage = "휴대폰 인증은 서버 연동 후 이용할 수 있어요."
-                }
-                .frame(width: 73)
-            }
-            HStack(spacing: 8) {
-                TextField("인증번호 6자리", text: $viewModel.verificationCode, prompt: Text("인증번호 6자리").foregroundColor(EUMColor.text3SwiftUI))
-                    .font(EUMTypography.bodyMedium)
-                    .keyboardType(.numberPad)
-                    .padding(.horizontal, 14)
-                    .frame(height: 48)
-                    .overlay(RoundedRectangle(cornerRadius: EUMRadius.button).stroke(EUMColor.text1SwiftUI, lineWidth: 1.5))
-                    .accessibilityLabel("인증번호 6자리")
-                EUMButton(title: "확인", kind: .secondary, size: .medium) {
-                    let verified = viewModel.verifyPhoneCode()
-                    presentedMessage = verified ? "목업 인증번호가 확인됐어요." : "인증번호를 다시 확인해 주세요."
-                }
-                .frame(width: 60)
-                .disabled(viewModel.verificationCode.count != 6)
-            }
-            Text("남은 시간 02:59")
-                .font(EUMTypography.captionRegular)
-                .foregroundStyle(EUMColor.text3SwiftUI)
-        }
+    private var phoneField: some View {
+        EUMTextField(title: "휴대폰 번호", placeholder: "010-0000-0000", text: $viewModel.phoneNumber)
+            .keyboardType(.phonePad)
     }
 
     private var agreements: some View {
@@ -298,7 +300,7 @@ struct SignUpView: View {
                 .frame(maxWidth: .infinity)
                 .multilineTextAlignment(.center)
             EUMButton(title: "가입하기", size: .large) {
-                presentedMessage = "회원가입은 서버 연동 후 이용할 수 있어요."
+                Task { presentedMessage = await viewModel.submit() }
             }
             .disabled(!viewModel.canSubmit)
         }

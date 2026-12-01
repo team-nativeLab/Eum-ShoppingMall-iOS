@@ -1,9 +1,15 @@
 import SwiftUI
 
 struct AnnouncementDetailView: View {
-    let announcement: AnnouncementItem
+    @State private var announcement: AnnouncementItem
     let onBack: () -> Void
     let onDownload: (String) -> Void
+
+    init(announcement: AnnouncementItem, onBack: @escaping () -> Void, onDownload: @escaping (String) -> Void) {
+        _announcement = State(initialValue: announcement)
+        self.onBack = onBack
+        self.onDownload = onDownload
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -14,14 +20,16 @@ struct AnnouncementDetailView: View {
                     Rectangle()
                         .fill(EUMColor.lineSwiftUI)
                         .frame(height: 1)
-                    Text(announcement.bodyText)
+                    Text(announcement.bodyText.isEmpty ? "공지 내용을 불러오지 못했습니다." : announcement.bodyText)
                         .font(EUMTypography.bodyMedium)
                         .tracking(-0.075)
                         .foregroundStyle(EUMColor.text2SwiftUI)
                         .lineSpacing(0)
                         .fixedSize(horizontal: false, vertical: true)
-                    placeholderImage
-                    attachmentCard
+                    if !announcement.isRemote {
+                        placeholderImage
+                        attachmentCard
+                    }
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 24)
@@ -30,6 +38,20 @@ struct AnnouncementDetailView: View {
             .scrollIndicators(.hidden)
         }
         .background(EUMColor.backgroundSubtleSwiftUI.ignoresSafeArea())
+        .task { await loadNoticeDetail() }
+    }
+
+    @MainActor
+    private func loadNoticeDetail() async {
+        guard announcement.isRemote,
+              let id = Int64(announcement.id),
+              let api = AppServices.shared.api?.support else { return }
+        do {
+            let notice = try await api.notice(id: id)
+            announcement = announcement.replacingRemoteBody(notice.content)
+        } catch {
+            // Keep the body included in the list response when the detail request is unavailable.
+        }
     }
 
     private var topBar: some View {

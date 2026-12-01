@@ -27,6 +27,96 @@ final class AppServices {
         try await authSession.login(email: email, password: password)
     }
 
+    func catalogProduct(id: Int64) async throws -> APIProductDetail {
+        guard let api else { throw APIClientError.missingBaseURL }
+        return try await api.catalog.product(id: id)
+    }
+
+    func updateMyProfile(name: String, phone: String?) async throws -> APIMemberProfile {
+        guard let api, let authSession else { throw APIClientError.missingBaseURL }
+        let profile = try await authSession.authorized { token in
+            try await api.member.updateProfile(name: name, phone: phone, accessToken: token)
+        }
+        await AccountStore.shared.reload()
+        return profile
+    }
+
+    func changeMyPassword(currentPassword: String, newPassword: String) async throws {
+        guard let api, let authSession else { throw APIClientError.missingBaseURL }
+        try await authSession.authorized { token in
+            try await api.member.changePassword(
+                currentPassword: currentPassword,
+                newPassword: newPassword,
+                accessToken: token
+            )
+        }
+    }
+
+    func myAddresses() async throws -> [APIMemberAddressResponse] {
+        guard let api, let authSession else { throw APIClientError.missingBaseURL }
+        return try await authSession.authorized { token in
+            try await api.addresses.addresses(accessToken: token)
+        }
+    }
+
+    func saveMyAddress(_ request: APIMemberAddressRequest, addressID: Int64?) async throws -> APIMemberAddressResponse {
+        guard let api, let authSession else { throw APIClientError.missingBaseURL }
+        return try await authSession.authorized { token in
+            if let addressID {
+                return try await api.addresses.updateAddress(addressID: addressID, body: request, accessToken: token)
+            }
+            return try await api.addresses.createAddress(body: request, accessToken: token)
+        }
+    }
+
+    func deleteMyAddress(id: Int64) async throws {
+        guard let api, let authSession else { throw APIClientError.missingBaseURL }
+        _ = try await authSession.authorized { token in
+            try await api.addresses.deleteAddress(addressID: id, accessToken: token)
+        }
+    }
+
+    func myCart() async throws -> APICartResponse {
+        guard let api, let authSession else { throw APIClientError.missingBaseURL }
+        return try await authSession.authorized { token in try await api.cart.cart(accessToken: token) }
+    }
+
+    func addMyCartItem(skuID: Int64, quantity: Int) async throws -> APICartResponse {
+        guard let api, let authSession else { throw APIClientError.missingBaseURL }
+        return try await authSession.authorized { token in
+            try await api.cart.addItem(skuID: skuID, quantity: quantity, accessToken: token)
+        }
+    }
+
+    func updateMyCartItem(skuID: Int64, quantity: Int? = nil, selected: Bool? = nil) async throws -> APICartResponse {
+        guard let api, let authSession else { throw APIClientError.missingBaseURL }
+        return try await authSession.authorized { token in
+            try await api.cart.updateItem(skuID: skuID, quantity: quantity, selected: selected, accessToken: token)
+        }
+    }
+
+    func removeMyCartItem(skuID: Int64) async throws -> APICartResponse {
+        guard let api, let authSession else { throw APIClientError.missingBaseURL }
+        return try await authSession.authorized { token in
+            try await api.cart.removeItem(skuID: skuID, accessToken: token)
+        }
+    }
+
+    func myOrders() async throws -> APIPage<APIOrderSummary> {
+        guard let api, let authSession else { throw APIClientError.missingBaseURL }
+        return try await authSession.authorized { token in try await api.orders.orders(accessToken: token) }
+    }
+
+    func myOrder(orderNo: String) async throws -> APIOrderDetail {
+        guard let api, let authSession else { throw APIClientError.missingBaseURL }
+        return try await authSession.authorized { token in try await api.orders.order(orderNo: orderNo, accessToken: token) }
+    }
+
+    func cancelMyOrder(orderNo: String) async throws -> APIOrderDetail {
+        guard let api, let authSession else { throw APIClientError.missingBaseURL }
+        return try await authSession.authorized { token in try await api.orders.cancelOrder(orderNo: orderNo, accessToken: token) }
+    }
+
     #if DEBUG
     /// UI tests pass `-ui-test-auth-failure <code>` or `-ui-test-auth-success` to stay off the live server.
     private static func stubbedLoginResult(arguments: [String] = ProcessInfo.processInfo.arguments) -> Result<Void, Error>? {

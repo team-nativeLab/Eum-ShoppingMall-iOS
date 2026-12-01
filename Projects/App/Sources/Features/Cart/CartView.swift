@@ -1,94 +1,5 @@
 import SwiftUI
 
-@MainActor
-final class CartViewModel: ObservableObject {
-    @Published private(set) var items: [CartItem]
-
-    @Published private(set) var shippingPolicy: CartShippingPolicy?
-
-    init(items: [CartItem] = CartItem.mockItems) {
-        self.items = items
-    }
-
-    /// Shipping fee under the server policy: charged below the free-shipping threshold, free for an empty order.
-    var shippingFee: Int {
-        guard let shippingPolicy, orderTotal > 0 else { return 0 }
-        if let threshold = shippingPolicy.freeShippingThreshold, orderTotal >= threshold { return 0 }
-        return shippingPolicy.fee
-    }
-
-    var paymentTotal: Int { orderTotal + shippingFee }
-
-    func applyShippingPolicy(_ policy: CartShippingPolicy) {
-        shippingPolicy = policy
-    }
-
-    /// Loads `GET /api/v1/shipping-policy`. Local sample runs keep the Figma totals (free shipping).
-    func loadShippingPolicy() async {
-        guard !CatalogRepository.usesLocalSamples, let storefront = AppServices.shared.api?.storefront,
-              let response = try? await storefront.shippingPolicy() else { return }
-        applyShippingPolicy(CartShippingPolicy(response))
-    }
-
-    var selectedCount: Int {
-        items.filter(\.isSelected).count
-    }
-
-    var selectionItemCount: Int {
-        items.filter { !$0.isQuoteProduct }.count
-    }
-
-    var quoteItemCount: Int {
-        items.filter(\.isQuoteProduct).count
-    }
-
-    /// Items left out of the order (price on request or sold out).
-    var excludedItemCount: Int {
-        items.filter { $0.isQuoteProduct || $0.isSoldOut }.count
-    }
-
-    /// Sum of the selected, orderable items.
-    var orderTotal: Int {
-        items
-            .filter { $0.isSelected && !$0.isSoldOut && !$0.isQuoteProduct }
-            .reduce(0) { $0 + ($1.price ?? 0) * $1.quantity }
-    }
-
-    var allAvailableItemsSelected: Bool {
-        let availableItems = items.filter { !$0.isSoldOut && !$0.isQuoteProduct }
-        return !availableItems.isEmpty && availableItems.allSatisfy(\.isSelected)
-    }
-
-    func toggleSelection(itemID: String) {
-        guard let index = items.firstIndex(where: { $0.id == itemID }),
-              !items[index].isSoldOut,
-              !items[index].isQuoteProduct else { return }
-        items[index].isSelected.toggle()
-    }
-
-    func toggleSelectAll() {
-        let shouldSelect = !allAvailableItemsSelected
-        items = items.map { item in
-            var updated = item
-            if !updated.isSoldOut && !updated.isQuoteProduct { updated.isSelected = shouldSelect }
-            return updated
-        }
-    }
-
-    func removeSelected() {
-        items.removeAll(where: \.isSelected)
-    }
-
-    func remove(itemID: String) {
-        items.removeAll { $0.id == itemID }
-    }
-
-    func changeQuantity(itemID: String, by delta: Int) {
-        guard let index = items.firstIndex(where: { $0.id == itemID }), !items[index].isSoldOut else { return }
-        items[index].quantity = max(1, items[index].quantity + delta)
-    }
-}
-
 struct CartView: View {
     enum Presentation: Equatable {
         case standard
@@ -128,13 +39,16 @@ struct CartView: View {
         self.onCheckout = onCheckout
         self.onProductTap = onProductTap
         self.onQuoteRequest = onQuoteRequest
-        let items: [CartItem]
+        let items: [CartItem]?
         switch presentation {
-        case .standard: items = CartItem.mockItems
+        case .standard: items = CatalogRepository.usesLocalSamples ? CartItem.mockItems : nil
         case .mixedPricing: items = CartItem.mixedPricingItems
         case .zeroOrder: items = CartItem.zeroOrderItems
         }
-        _viewModel = StateObject(wrappedValue: CartViewModel(items: items))
+        _viewModel = StateObject(wrappedValue: CartViewModel(
+            items: items,
+            usesLocalSamples: presentation != .standard || CatalogRepository.usesLocalSamples
+        ))
     }
 
     var body: some View {
@@ -148,7 +62,11 @@ struct CartView: View {
                 onSelect: onSelectTab
             )
         }
-        .task { await viewModel.loadShippingPolicy() }
+        .task {
+            await viewModel.loadCart()
+            await viewModel.loadShippingPolicy()
+            if let error = viewModel.errorMessage { presentedMessage = error }
+        }
         .background(EUMColor.backgroundSubtleSwiftUI.ignoresSafeArea())
         .alert("안내", isPresented: Binding(
             get: { presentedMessage != nil },
@@ -196,6 +114,13 @@ struct CartView: View {
                 }
                 selectionBar
 
+                if viewModel.items.isEmpty {
+                    Text(viewModel.errorMessage == nil ? "장바구니가 비어 있습니다." : "로그인 후 장바구니를 확인할 수 있습니다.")
+                        .font(EUMTypography.bodyMedium)
+                        .foregroundStyle(EUMColor.text3SwiftUI)
+                        .frame(maxWidth: .infinity, minHeight: 220)
+                }
+
                 if presentation == .mixedPricing {
                     groupHeader(title: "주문 가능 상품 (\(viewModel.selectionItemCount))")
                 }
@@ -204,9 +129,11 @@ struct CartView: View {
                     ForEach(orderedItems) { item in
                         CartItemRow(
                             item: item,
-                            onToggleSelection: { viewModel.toggleSelection(itemID: item.id) },
-                            onQuantityChange: { viewModel.changeQuantity(itemID: item.id, by: $0) },
-                            onRemove: { viewModel.remove(itemID: item.id) },
+                            onToggleSelection: { Task { presentedMessage = await viewModel.toggleSelection(itemID: item.id) } },
+                            onQuantityChange: { delta in
+                                Task { presentedMessage = await viewModel.changeQuantity(itemID: item.id, by: delta) }
+                            },
+                            onRemove: { Task { presentedMessage = await viewModel.remove(itemID: item.id) } },
                             onOptionChange: { onProductTap(item) },
                             onProductTap: { onProductTap(item) }
                         )
@@ -225,9 +152,11 @@ struct CartView: View {
                     ForEach(viewModel.items.filter(\.isQuoteProduct)) { quoteItem in
                         CartItemRow(
                             item: quoteItem,
-                            onToggleSelection: { viewModel.toggleSelection(itemID: quoteItem.id) },
-                            onQuantityChange: { viewModel.changeQuantity(itemID: quoteItem.id, by: $0) },
-                            onRemove: { viewModel.remove(itemID: quoteItem.id) },
+                            onToggleSelection: { Task { presentedMessage = await viewModel.toggleSelection(itemID: quoteItem.id) } },
+                            onQuantityChange: { delta in
+                                Task { presentedMessage = await viewModel.changeQuantity(itemID: quoteItem.id, by: delta) }
+                            },
+                            onRemove: { Task { presentedMessage = await viewModel.remove(itemID: quoteItem.id) } },
                             onOptionChange: { onProductTap(quoteItem) },
                             onProductTap: { onProductTap(quoteItem) }
                         )
@@ -241,6 +170,11 @@ struct CartView: View {
             .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
+        .refreshable {
+            await viewModel.loadCart()
+            await viewModel.loadShippingPolicy()
+            if let error = viewModel.errorMessage { presentedMessage = error }
+        }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -261,7 +195,9 @@ struct CartView: View {
 
     private var selectionBar: some View {
         HStack(spacing: 8) {
-            Button(action: viewModel.toggleSelectAll) {
+            Button {
+                Task { presentedMessage = await viewModel.toggleSelectAll() }
+            } label: {
                 HStack(spacing: 8) {
                     CartCheckbox(
                         isSelected: viewModel.allAvailableItemsSelected,
@@ -281,7 +217,7 @@ struct CartView: View {
             Spacer()
 
             Button("선택 삭제") {
-                viewModel.removeSelected()
+                Task { presentedMessage = await viewModel.removeSelected() }
             }
             .font(EUMTypography.bodySmall)
             .tracking(-0.07)

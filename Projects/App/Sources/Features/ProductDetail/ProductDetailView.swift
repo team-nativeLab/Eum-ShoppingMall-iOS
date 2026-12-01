@@ -24,9 +24,49 @@ final class ProductDetailViewModel: ObservableObject {
     @Published var isDetailExpanded = false
     @Published var showCartConfirmation = false
     @Published var isOptionsPresented = DebugLaunchState.matches("A-05s", "A-05sh")
+    @Published private(set) var productOptions: [ProductOptionChoice] = []
+    @Published var cartErrorMessage: String?
+    @Published private(set) var isAddingToCart = false
 
     init(isFavorite: Bool) {
         self.isFavorite = isFavorite
+    }
+
+    func loadProductOptions(productID: String) async {
+        guard !CatalogRepository.usesLocalSamples, let productID = Int64(productID) else { return }
+        do {
+            let product = try await AppServices.shared.catalogProduct(id: productID)
+            productOptions = (product.skus ?? []).compactMap { sku in
+                guard let id = sku.id, let name = sku.optionName, !name.isEmpty else { return nil }
+                return ProductOptionChoice(skuID: id, name: name, price: sku.price, isSoldOut: sku.soldOut)
+            }
+        } catch {
+            cartErrorMessage = "상품 옵션을 불러오지 못했습니다. \(error.localizedDescription)"
+        }
+    }
+
+    func addToCart(_ selections: [ProductOptionSelection]) async -> Bool {
+        guard !CatalogRepository.usesLocalSamples else {
+            showCartConfirmation = true
+            return true
+        }
+        guard !selections.isEmpty, selections.allSatisfy({ $0.skuID != nil }) else {
+            cartErrorMessage = "구매 가능한 상품 옵션을 선택해 주세요."
+            return false
+        }
+        isAddingToCart = true
+        defer { isAddingToCart = false }
+        do {
+            for selection in selections {
+                guard let skuID = selection.skuID else { continue }
+                _ = try await AppServices.shared.addMyCartItem(skuID: skuID, quantity: selection.quantity)
+            }
+            showCartConfirmation = true
+            return true
+        } catch {
+            cartErrorMessage = "장바구니에 담지 못했습니다. \(error.localizedDescription)"
+            return false
+        }
     }
 }
 
@@ -102,6 +142,15 @@ struct ProductDetailView: View {
         .alert("장바구니에 담았습니다.", isPresented: $viewModel.showCartConfirmation) {
             Button("확인", role: .cancel) {}
         }
+        .alert("장바구니 오류", isPresented: Binding(
+            get: { viewModel.cartErrorMessage != nil },
+            set: { if !$0 { viewModel.cartErrorMessage = nil } }
+        )) {
+            Button("확인", role: .cancel) { viewModel.cartErrorMessage = nil }
+        } message: {
+            Text(viewModel.cartErrorMessage ?? "")
+        }
+        .task { await viewModel.loadProductOptions(productID: product.id) }
         .overlay {
             if viewModel.isOptionsPresented {
                 ZStack(alignment: .bottom) {
@@ -117,7 +166,7 @@ struct ProductDetailView: View {
 
                     ProductOptionsSheet(
                         onDismiss: { viewModel.isOptionsPresented = false },
-                        onAddToCart: { viewModel.showCartConfirmation = true },
+                        onAddToCart: { selections in await viewModel.addToCart(selections) },
                         onPrimaryAction: {
                             viewModel.isOptionsPresented = false
                             if product.isPriceHidden {
@@ -126,7 +175,8 @@ struct ProductDetailView: View {
                                 onPurchase()
                             }
                         },
-                        isPriceHidden: product.isPriceHidden
+                        isPriceHidden: product.isPriceHidden,
+                        options: CatalogRepository.usesLocalSamples ? nil : viewModel.productOptions
                     )
                     .transition(.move(edge: .bottom))
                 }

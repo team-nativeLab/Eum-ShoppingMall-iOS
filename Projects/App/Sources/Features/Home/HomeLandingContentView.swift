@@ -6,6 +6,7 @@ struct HomeLandingContentView: View {
     let onFavoriteTap: (String) -> Void
     let onQuoteTap: () -> Void
     let onSearchSubmit: () -> Void
+    let onRefresh: () async -> Void
     let onHeroTap: () -> Void
     let onCompanyIntroductionTap: () -> Void
     let onRecommendedTap: () -> Void
@@ -66,6 +67,8 @@ struct HomeLandingContentView: View {
             .padding(.bottom, 40)
         }
         .scrollIndicators(.hidden)
+        .scrollDismissesKeyboard(.interactively)
+        .refreshable { await onRefresh() }
     }
 
     private func recommendedSection(_ products: [HomeProduct]) -> some View {

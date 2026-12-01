@@ -1,38 +1,69 @@
 import SwiftUI
 
+struct ProductOptionChoice: Identifiable, Equatable {
+    let skuID: Int64?
+    let name: String
+    let price: Int64?
+    let isSoldOut: Bool
+
+    var id: String { skuID.map(String.init) ?? name }
+}
+
+struct ProductOptionSelection: Equatable {
+    let skuID: Int64?
+    let quantity: Int
+}
+
 @MainActor
 final class ProductOptionsSheetViewModel: ObservableObject {
-    let availableSizes = ["S", "M", "L", "XL"]
-    @Published private(set) var quantities: [String: Int] = ["L": 1, "XL": 1]
+    @Published private(set) var options: [ProductOptionChoice]
+    @Published private(set) var quantities: [String: Int]
 
-    var selectedSizes: [String] {
-        availableSizes.filter { quantities[$0] != nil }
+    init(options: [ProductOptionChoice]? = nil) {
+        let resolvedOptions = options ?? Self.sampleOptions
+        self.options = resolvedOptions
+        quantities = options == nil ? ["L": 1, "XL": 1] : [:]
     }
 
-    var totalCount: Int {
-        quantities.values.reduce(0, +)
+    var selectedOptions: [ProductOptionChoice] {
+        options.filter { quantities[$0.id] != nil }
     }
 
-    func add(size: String) {
-        guard quantities[size] == nil else { return }
-        quantities[size] = 1
+    var totalCount: Int { quantities.values.reduce(0, +) }
+
+    var totalPrice: Int64 {
+        selectedOptions.reduce(0) { $0 + ($1.price ?? 0) * Int64(quantity(for: $1.id)) }
     }
 
-    func remove(size: String) {
-        quantities[size] = nil
+    var selections: [ProductOptionSelection] {
+        selectedOptions.map { ProductOptionSelection(skuID: $0.skuID, quantity: quantity(for: $0.id)) }
     }
 
-    func increment(size: String) {
-        quantities[size, default: 1] += 1
+    func configure(options: [ProductOptionChoice]) {
+        guard !options.isEmpty, options != self.options else { return }
+        self.options = options
+        quantities = [:]
     }
 
-    func decrement(size: String) {
-        guard let quantity = quantities[size], quantity > 1 else { return }
-        quantities[size] = quantity - 1
+    func add(optionID: String) {
+        guard let option = options.first(where: { $0.id == optionID }), !option.isSoldOut,
+              quantities[optionID] == nil else { return }
+        quantities[optionID] = 1
     }
 
-    func quantity(for size: String) -> Int {
-        quantities[size, default: 1]
+    func remove(optionID: String) { quantities[optionID] = nil }
+
+    func increment(optionID: String) { quantities[optionID, default: 1] += 1 }
+
+    func decrement(optionID: String) {
+        guard let quantity = quantities[optionID], quantity > 1 else { return }
+        quantities[optionID] = quantity - 1
+    }
+
+    func quantity(for optionID: String) -> Int { quantities[optionID, default: 1] }
+
+    private static let sampleOptions = ["S", "M", "L", "XL"].map {
+        ProductOptionChoice(skuID: nil, name: $0, price: nil, isSoldOut: false)
     }
 }
 
@@ -40,9 +71,25 @@ struct ProductOptionsSheet: View {
     @StateObject private var viewModel = ProductOptionsSheetViewModel()
 
     let onDismiss: () -> Void
-    let onAddToCart: () -> Void
+    let onAddToCart: ([ProductOptionSelection]) async -> Bool
     let onPrimaryAction: () -> Void
     let isPriceHidden: Bool
+    let options: [ProductOptionChoice]?
+
+    init(
+        onDismiss: @escaping () -> Void,
+        onAddToCart: @escaping ([ProductOptionSelection]) async -> Bool,
+        onPrimaryAction: @escaping () -> Void,
+        isPriceHidden: Bool,
+        options: [ProductOptionChoice]? = nil
+    ) {
+        self.onDismiss = onDismiss
+        self.onAddToCart = onAddToCart
+        self.onPrimaryAction = onPrimaryAction
+        self.isPriceHidden = isPriceHidden
+        self.options = options
+        _viewModel = StateObject(wrappedValue: ProductOptionsSheetViewModel(options: options))
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -62,6 +109,9 @@ struct ProductOptionsSheet: View {
                 .fill(EUMColor.backgroundSwiftUI)
                 .shadow(color: EUMColor.text1SwiftUI.opacity(0.16), radius: 16, x: 0, y: -8)
                 .ignoresSafeArea(edges: .bottom)
+        }
+        .onChange(of: options) { _, newOptions in
+            if let newOptions { viewModel.configure(options: newOptions) }
         }
         .accessibilityAddTraits(.isModal)
     }
@@ -105,8 +155,8 @@ struct ProductOptionsSheet: View {
             sizePicker
 
             VStack(spacing: 8) {
-                ForEach(viewModel.selectedSizes, id: \.self) { size in
-                    optionCard(size: size)
+                ForEach(viewModel.selectedOptions) { option in
+                    optionCard(option: option)
                 }
             }
         }
@@ -120,11 +170,11 @@ struct ProductOptionsSheet: View {
                 .foregroundStyle(EUMColor.text1SwiftUI)
 
             Menu {
-                ForEach(viewModel.availableSizes, id: \.self) { size in
-                    Button("사이즈 \(size)") {
-                        viewModel.add(size: size)
+                ForEach(viewModel.options) { option in
+                    Button("\(option.name)\(option.isSoldOut ? " (품절)" : "")") {
+                        viewModel.add(optionID: option.id)
                     }
-                    .disabled(viewModel.selectedSizes.contains(size))
+                    .disabled(option.isSoldOut || viewModel.selectedOptions.contains(option))
                 }
             } label: {
                 HStack(spacing: 8) {
@@ -149,10 +199,10 @@ struct ProductOptionsSheet: View {
         }
     }
 
-    private func optionCard(size: String) -> some View {
+    private func optionCard(option: ProductOptionChoice) -> some View {
         VStack(spacing: 12) {
             HStack {
-                Text("사이즈 \(size)")
+                Text(option.name)
                     .font(EUMTypography.labelMedium)
                     .tracking(-0.07)
                     .foregroundStyle(EUMColor.text1SwiftUI)
@@ -160,7 +210,7 @@ struct ProductOptionsSheet: View {
                 Spacer()
 
                 Button {
-                    viewModel.remove(size: size)
+                    viewModel.remove(optionID: option.id)
                 } label: {
                     Image("ProductOptionClose")
                         .resizable()
@@ -170,14 +220,14 @@ struct ProductOptionsSheet: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("사이즈 \(size) 삭제")
+                .accessibilityLabel("옵션 \(option.name) 삭제")
             }
 
             HStack {
-                quantityStepper(size: size)
+                quantityStepper(option: option)
                 Spacer()
                 if !isPriceHidden {
-                    Text("₩00,000")
+                    Text(option.price.map { "₩\($0.formatted())" } ?? "가격 정보 없음")
                         .font(Font.custom(EUMFontName.bold, size: 16, relativeTo: .body))
                         .tracking(-0.08)
                         .foregroundStyle(EUMColor.text1SwiftUI)
@@ -191,10 +241,10 @@ struct ProductOptionsSheet: View {
         .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 
-    private func quantityStepper(size: String) -> some View {
+    private func quantityStepper(option: ProductOptionChoice) -> some View {
         HStack(spacing: 0) {
             Button {
-                viewModel.decrement(size: size)
+                viewModel.decrement(optionID: option.id)
             } label: {
                 Image("ProductOptionMinus")
                     .resizable()
@@ -204,17 +254,17 @@ struct ProductOptionsSheet: View {
             }
             // Figma keeps the minus icon at full contrast; only the tap is ignored at quantity 1.
             .buttonStyle(.plain)
-            .allowsHitTesting(viewModel.quantity(for: size) > 1)
-            .accessibilityLabel("사이즈 \(size) 수량 감소")
+            .allowsHitTesting(viewModel.quantity(for: option.id) > 1)
+            .accessibilityLabel("옵션 \(option.name) 수량 감소")
 
-            Text("\(viewModel.quantity(for: size))")
+            Text("\(viewModel.quantity(for: option.id))")
                 .font(EUMTypography.labelMedium)
                 .foregroundStyle(EUMColor.text1SwiftUI)
                 .frame(width: 40, height: 40)
-                .accessibilityLabel("수량 \(viewModel.quantity(for: size))")
+                .accessibilityLabel("수량 \(viewModel.quantity(for: option.id))")
 
             Button {
-                viewModel.increment(size: size)
+                viewModel.increment(optionID: option.id)
             } label: {
                 Image("ProductOptionPlus")
                     .resizable()
@@ -223,7 +273,7 @@ struct ProductOptionsSheet: View {
                     .frame(width: 40, height: 40)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("사이즈 \(size) 수량 증가")
+            .accessibilityLabel("옵션 \(option.name) 수량 증가")
         }
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(EUMColor.lineStrongSwiftUI, lineWidth: 1))
         .background(EUMColor.backgroundSwiftUI, in: RoundedRectangle(cornerRadius: 8))
@@ -253,7 +303,7 @@ struct ProductOptionsSheet: View {
                         .tracking(-0.36)
                         .foregroundStyle(EUMColor.text1SwiftUI)
                 } else {
-                    Text("₩00,000")
+                    Text("₩\(viewModel.totalPrice.formatted())")
                         .font(Font.custom(EUMFontName.bold, size: 24, relativeTo: .title))
                         .tracking(-0.36)
                         .foregroundStyle(EUMColor.text1SwiftUI)
@@ -286,9 +336,14 @@ struct ProductOptionsSheet: View {
                 kind: .secondary,
                 size: .large
             ) {
-                onAddToCart()
-                onDismiss()
+                guard !viewModel.selections.isEmpty else { return }
+                Task {
+                    if await onAddToCart(viewModel.selections) {
+                        onDismiss()
+                    }
+                }
             }
+            .disabled(viewModel.selections.isEmpty || (options != nil && viewModel.selections.contains(where: { $0.skuID == nil })))
             .accessibilityIdentifier("product-options-add-to-cart")
 
             EUMButton(

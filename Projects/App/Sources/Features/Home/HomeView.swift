@@ -175,6 +175,7 @@ struct HomeView: View {
                 onFavoriteTap: { viewModel.toggleFavorite(productID: $0) },
                 onQuoteTap: { openRoute(.quoteInquiry(nil)) },
                 onSearchSubmit: { navigation.push(.contextualSearch) },
+                onRefresh: { await viewModel.retry() },
                 onHeroTap: {
                     openProductList(title: "전체 제품", products: content.recommendedProducts + content.bestSellerProducts)
                 },

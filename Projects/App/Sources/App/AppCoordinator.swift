@@ -5,9 +5,15 @@ final class AppCoordinator {
     private let window: UIWindow
     private let homeRepository: HomeRepository
 
-    init(window: UIWindow, homeRepository: HomeRepository = MockHomeRepository()) {
+    init(window: UIWindow, homeRepository: HomeRepository? = nil) {
         self.window = window
-        self.homeRepository = homeRepository
+        if let homeRepository {
+            self.homeRepository = homeRepository
+        } else if CatalogRepository.usesLocalSamples {
+            self.homeRepository = MockHomeRepository()
+        } else {
+            self.homeRepository = LiveHomeRepository()
+        }
     }
 
     func start() {

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct OrderHistoryView: View {
     @StateObject private var viewModel: OrderHistoryViewModel
+    @State private var pendingCancellation: OrderHistoryItem?
 
     let onBack: () -> Void
     let onCancelReturn: () -> Void
@@ -22,8 +23,13 @@ struct OrderHistoryView: View {
         onTrackDelivery: @escaping (OrderHistoryItem) -> Void,
         onReorder: @escaping (OrderHistoryItem) -> Void
     ) {
-        let orders = AccountSampleData.isEmpty ? [] : orders
-        _viewModel = StateObject(wrappedValue: OrderHistoryViewModel(orders: orders, initialStatus: initialStatus))
+        let usesLocalSamples = CatalogRepository.usesLocalSamples
+        let initialOrders = usesLocalSamples && !AccountSampleData.isEmpty ? orders : []
+        _viewModel = StateObject(wrappedValue: OrderHistoryViewModel(
+            orders: initialOrders,
+            initialStatus: initialStatus,
+            usesLocalSamples: usesLocalSamples
+        ))
         self.onBack = onBack
         self.onCancelReturn = onCancelReturn
         self.onBrowseProducts = onBrowseProducts
@@ -36,7 +42,10 @@ struct OrderHistoryView: View {
     var body: some View {
         VStack(spacing: 0) {
             topBar
-            if viewModel.orders.isEmpty {
+            if viewModel.isLoading && viewModel.orders.isEmpty {
+                ProgressView("주문 내역을 불러오는 중")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if viewModel.orders.isEmpty {
                 emptyOrderHistory
             } else {
                 ScrollView {
@@ -50,9 +59,36 @@ struct OrderHistoryView: View {
                     .padding(.bottom, 32)
                 }
                 .scrollIndicators(.hidden)
+                .refreshable { await viewModel.loadOrders() }
             }
         }
         .background((viewModel.orders.isEmpty ? AccountEmptyState.background : EUMColor.backgroundSwiftUI).ignoresSafeArea())
+        .task { await viewModel.loadOrders() }
+        .confirmationDialog("주문 취소", isPresented: Binding(
+            get: { pendingCancellation != nil },
+            set: { if !$0 { pendingCancellation = nil } }
+        )) {
+            Button("돌아가기", role: .cancel) { pendingCancellation = nil }
+            Button("주문 취소", role: .destructive) {
+                guard let order = pendingCancellation else { return }
+                pendingCancellation = nil
+                if viewModel.usesLocalSamples {
+                    onCancelOrder(order)
+                } else {
+                    Task { _ = await viewModel.cancelOrder(order) }
+                }
+            }
+        } message: {
+            Text("주문을 취소할까요? 취소 가능 여부는 주문 상태에 따라 달라질 수 있습니다.")
+        }
+        .alert("주문 내역", isPresented: Binding(
+            get: { viewModel.errorMessage != nil },
+            set: { if !$0 { viewModel.errorMessage = nil } }
+        )) {
+            Button("확인", role: .cancel) { viewModel.errorMessage = nil }
+        } message: {
+            Text(viewModel.errorMessage ?? "")
+        }
     }
 
     private var topBar: some View {
@@ -119,7 +155,7 @@ struct OrderHistoryView: View {
                     OrderHistoryOrderCard(
                         order: order,
                         onDetail: { onOrderDetail(order) },
-                        onCancel: { onCancelOrder(order) },
+                        onCancel: { pendingCancellation = order },
                         onTrack: { onTrackDelivery(order) },
                         onReorder: { onReorder(order) }
                     )
