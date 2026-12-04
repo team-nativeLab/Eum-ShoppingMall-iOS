@@ -78,9 +78,14 @@ struct CategoryView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 24)
         } else {
-            ProgressView()
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 24)
+            VStack(spacing: 12) {
+                ForEach(0..<6, id: \.self) { _ in
+                    EUMSkeletonBlock(height: 44, cornerRadius: 8)
+                }
+            }
+            .padding(.vertical, 16)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("카테고리를 불러오는 중")
         }
     }
 
