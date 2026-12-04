@@ -59,6 +59,7 @@ struct BrandDirectoryView: View {
                     prompt: Text("어떤 브랜드를 찾고 계신가요?").foregroundColor(EUMColor.text3SwiftUI)
                 )
                     .font(EUMTypography.bodySmall)
+                    .foregroundStyle(EUMColor.text1SwiftUI)
                     .textInputAutocapitalization(.never)
                     .accessibilityLabel("브랜드 검색")
             }

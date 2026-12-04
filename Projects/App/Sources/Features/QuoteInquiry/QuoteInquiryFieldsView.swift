@@ -122,6 +122,7 @@ struct QuoteInquiryFieldsView: View {
                 set: { viewModel.details = String($0.prefix(1_000)) }
             ))
             .font(EUMTypography.bodyMedium)
+            .foregroundStyle(EUMColor.text1SwiftUI)
             .scrollContentBackground(.hidden)
             .frame(height: 96)
             .overlay(alignment: .topLeading) {

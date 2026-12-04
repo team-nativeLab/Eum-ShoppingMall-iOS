@@ -62,6 +62,7 @@ struct CouponsView: View {
             )
                 .font(EUMTypography.bodyMedium)
                 .tracking(-0.075)
+                .foregroundStyle(EUMColor.text1SwiftUI)
                 .padding(.horizontal, 15)
                 .frame(height: 48)
                 .background(EUMColor.backgroundSwiftUI, in: RoundedRectangle(cornerRadius: EUMRadius.button))

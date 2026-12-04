@@ -37,6 +37,7 @@ struct BusinessSignUpInformationView: View {
                     prompt: Text("000-00-00000").foregroundColor(EUMColor.text3SwiftUI)
                 )
                     .font(EUMTypography.bodyMedium)
+                    .foregroundStyle(EUMColor.text1SwiftUI)
                     .keyboardType(.numberPad)
                     .padding(.horizontal, 14)
                     .frame(height: 48)
