@@ -6,6 +6,9 @@ struct CustomerCenterView: View {
     let onCall: () -> Void
     let onContact: () -> Void
     @State private var isShowingFAQSearchResults = DebugLaunchState.matches("A-42r", "A-42z")
+    @State private var serverFAQs: [CustomerCenterFAQ]?
+    @State private var expandedFAQID: String?
+    @State private var selectedCategory: CustomerCenterFAQCategory = .all
 
     init(
         viewModel: CustomerCenterViewModel = CustomerCenterViewModel(),
@@ -48,6 +51,21 @@ struct CustomerCenterView: View {
             }
         }
         .background(EUMColor.backgroundSubtleSwiftUI.ignoresSafeArea())
+        .onAppear { if expandedFAQID == nil { expandedFAQID = viewModel.expandedFAQID } }
+        .task { await loadFAQs() }
+    }
+
+    /// Live runs list `GET /api/v1/faqs`; sample runs keep the Figma FAQ.
+    private var faqs: [CustomerCenterFAQ] {
+        let all = serverFAQs ?? viewModel.faqs
+        guard selectedCategory != .all else { return all }
+        return all.filter { $0.category == selectedCategory }
+    }
+
+    private func loadFAQs() async {
+        guard !CatalogRepository.usesLocalSamples, let api = AppServices.shared.api,
+              let items = try? await api.support.faqs() else { return }
+        serverFAQs = items.sorted { $0.sortOrder < $1.sortOrder }.compactMap(CustomerCenterFAQ.init)
     }
 
     private var topBar: some View {
@@ -81,7 +99,12 @@ struct CustomerCenterView: View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
                 ForEach(viewModel.categories) { category in
-                    categoryChip(category)
+                    Button {
+                        selectedCategory = category
+                    } label: {
+                        categoryChip(category)
+                    }
+                    .buttonStyle(.plain)
                 }
             }
         }
@@ -119,7 +142,7 @@ struct CustomerCenterView: View {
     }
 
     private func categoryChip(_ category: CustomerCenterFAQCategory) -> some View {
-        let isSelected = category == .all
+        let isSelected = category == selectedCategory
         return Text(category.rawValue)
             .font(EUMTypography.labelMedium)
             .tracking(-0.07)
@@ -132,14 +155,21 @@ struct CustomerCenterView: View {
 
     private var faqList: some View {
         VStack(spacing: 0) {
-            ForEach(viewModel.faqs) { faq in
+            if faqs.isEmpty {
+                Text("등록된 FAQ가 없습니다.")
+                    .font(EUMTypography.bodySmall)
+                    .foregroundStyle(EUMColor.text3SwiftUI)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.vertical, 32)
+            }
+            ForEach(faqs) { faq in
                 faqRow(faq)
             }
         }
     }
 
     private func faqRow(_ faq: CustomerCenterFAQ) -> some View {
-        let isExpanded = faq.id == viewModel.expandedFAQID
+        let isExpanded = faq.id == expandedFAQID
 
         return VStack(spacing: 0) {
             HStack(spacing: 0) {
@@ -162,6 +192,14 @@ struct CustomerCenterView: View {
                     .accessibilityHidden(true)
             }
             .padding(.vertical, 24)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    expandedFAQID = isExpanded ? nil : faq.id
+                }
+            }
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint(isExpanded ? "답변을 접습니다" : "답변을 펼칩니다")
 
             if isExpanded, let answer = faq.answer {
                 answerCard(answer)

@@ -30,6 +30,7 @@ final class CheckoutAddressViewModel: ObservableObject {
 
 struct CheckoutAddressView: View {
     @StateObject private var viewModel = CheckoutAddressViewModel()
+    @ObservedObject private var session = CheckoutSession.shared
     @State private var presentedMessage: String?
     @State private var isShowingDeliveryRequest = DebugLaunchState.matches("A-47")
     @State private var deliveryRequest = "선택해 주세요"
@@ -57,8 +58,33 @@ struct CheckoutAddressView: View {
         .fullScreenCover(isPresented: $isShowingDeliveryRequest) {
             DeliveryRequestView(initialSelection: deliveryRequest) {
                 deliveryRequest = $0
+                session.deliveryRequest = $0 == "선택해 주세요" ? nil : $0
             }
         }
+        // Reloads on every appearance so a default address changed in 배송지 관리 shows up here.
+        .onAppear { Task { await session.loadContext() } }
+    }
+
+    /// Live runs show the server-backed checkout; sample runs keep the Figma placeholders.
+    private var orderItems: [CheckoutOrderItem] {
+        guard session.isLive else { return viewModel.orderItems }
+        return session.lines.map {
+            CheckoutOrderItem(
+                id: String($0.skuID),
+                title: $0.title,
+                option: "옵션: \($0.option)",
+                quantity: $0.quantity,
+                price: "₩\($0.lineTotal.formatted())"
+            )
+        }
+    }
+
+    private var orderSummaryTitle: String {
+        session.isLive ? session.orderSummaryTitle : viewModel.orderSummaryTitle
+    }
+
+    private var canProceed: Bool {
+        !session.isLive || (session.address != nil && !session.lines.isEmpty)
     }
 
     private var topBar: some View {
@@ -104,6 +130,64 @@ struct CheckoutAddressView: View {
 
     private var addressSection: some View {
         sectionCard("배송지 정보") {
+            if session.isLive {
+                liveAddressContent
+            } else {
+                sampleAddressContent
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var liveAddressContent: some View {
+        if let address = session.address {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    Text(address.recipient)
+                        .font(EUMTypography.labelLarge)
+                        .tracking(-0.16)
+                        .foregroundStyle(EUMColor.text1SwiftUI)
+                    Text(address.phone)
+                        .font(EUMTypography.bodySmall)
+                        .tracking(-0.07)
+                        .foregroundStyle(EUMColor.text2SwiftUI)
+                    Spacer(minLength: 0)
+                    EUMButton(title: "변경", kind: .secondary, size: .small) {
+                        onAddressChange()
+                    }
+                    .fixedSize()
+                }
+                if address.isDefault {
+                    Text("기본 배송지")
+                        .font(EUMTypography.labelExtraSmall)
+                        .foregroundStyle(EUMColor.inverseSwiftUI)
+                        .padding(.horizontal, 6)
+                        .frame(height: 20)
+                        .background(EUMColor.text1SwiftUI, in: RoundedRectangle(cornerRadius: EUMRadius.small))
+                }
+                Text("(\(address.zipCode)) \(address.fullAddress)")
+                    .font(EUMTypography.bodySmall)
+                    .tracking(-0.07)
+                    .lineSpacing(2)
+                    .foregroundStyle(EUMColor.text1SwiftUI)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        } else {
+            HStack(spacing: 8) {
+                Text(session.isLoadingContext ? "배송지를 불러오는 중입니다." : (session.contextError ?? "등록된 배송지가 없습니다."))
+                    .font(EUMTypography.bodySmall)
+                    .tracking(-0.07)
+                    .foregroundStyle(EUMColor.text2SwiftUI)
+                Spacer(minLength: 0)
+                EUMButton(title: "배송지 등록", kind: .secondary, size: .small) {
+                    onAddressChange()
+                }
+                .fixedSize()
+            }
+        }
+    }
+
+    private var sampleAddressContent: some View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     Text("홍길동")
@@ -135,7 +219,6 @@ struct CheckoutAddressView: View {
                     .foregroundStyle(EUMColor.text1SwiftUI)
                     .fixedSize(horizontal: false, vertical: true)
             }
-        }
     }
 
     private var deliveryRequestSection: some View {
@@ -168,11 +251,11 @@ struct CheckoutAddressView: View {
     private var deliveryMethodSection: some View {
         sectionCard("배송 방법") {
             HStack {
-                Text("일반 배송 (2~3일)")
+                Text(session.isLive ? session.shippingMethodLabel : "일반 배송 (2~3일)")
                     .font(EUMTypography.bodySmall)
                     .tracking(-0.07)
                 Spacer()
-                Text("무료")
+                Text(session.isLive && session.shippingFee > 0 ? "₩\(session.shippingFee.formatted())" : "무료")
                     .font(EUMTypography.labelMedium)
                     .tracking(-0.07)
             }
@@ -183,7 +266,7 @@ struct CheckoutAddressView: View {
     private var orderItemsSection: some View {
         sectionCard("주문 상품") {
             HStack {
-                Text(viewModel.orderSummaryTitle)
+                Text(orderSummaryTitle)
                     .font(EUMTypography.labelMedium)
                     .tracking(-0.07)
                     .foregroundStyle(EUMColor.text1SwiftUI)
@@ -210,7 +293,7 @@ struct CheckoutAddressView: View {
 
             if viewModel.isOrderItemsExpanded {
                 VStack(spacing: 6) {
-                    ForEach(Array(viewModel.orderItems.enumerated()), id: \.element.id) { index, item in
+                    ForEach(Array(orderItems.enumerated()), id: \.element.id) { index, item in
                         if index > 0 {
                             Rectangle().fill(EUMColor.lineSwiftUI).frame(height: 1)
                         }
@@ -228,7 +311,7 @@ struct CheckoutAddressView: View {
                 .tracking(-0.07)
                 .foregroundStyle(EUMColor.text1SwiftUI)
             Spacer()
-            Text("₩00,000")
+            Text(session.isLive ? "₩\(session.paymentTotal.formatted())" : "₩00,000")
                 .font(.custom(EUMFontName.bold, size: 16))
                 .tracking(-0.08)
                 .foregroundStyle(EUMColor.text1SwiftUI)
@@ -241,6 +324,7 @@ struct CheckoutAddressView: View {
     private var bottomAction: some View {
         VStack(spacing: 0) {
             EUMButton(title: "다음", size: .large, action: onNext)
+                .disabled(!canProceed)
                 .padding(.horizontal, EUMSpacing.homeContentInset)
                 .padding(.vertical, 12)
         }

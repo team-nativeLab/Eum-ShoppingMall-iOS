@@ -48,6 +48,7 @@ struct ContactInquiryHistoryView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             newInquiryAction
         }
+        .task { await viewModel.load() }
     }
 
     private var topBar: some View {

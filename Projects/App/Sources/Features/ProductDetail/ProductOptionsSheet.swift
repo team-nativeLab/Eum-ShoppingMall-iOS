@@ -72,14 +72,14 @@ struct ProductOptionsSheet: View {
 
     let onDismiss: () -> Void
     let onAddToCart: ([ProductOptionSelection]) async -> Bool
-    let onPrimaryAction: () -> Void
+    let onPrimaryAction: ([ProductOptionSelection]) -> Void
     let isPriceHidden: Bool
     let options: [ProductOptionChoice]?
 
     init(
         onDismiss: @escaping () -> Void,
         onAddToCart: @escaping ([ProductOptionSelection]) async -> Bool,
-        onPrimaryAction: @escaping () -> Void,
+        onPrimaryAction: @escaping ([ProductOptionSelection]) -> Void,
         isPriceHidden: Bool,
         options: [ProductOptionChoice]? = nil
     ) {
@@ -351,7 +351,7 @@ struct ProductOptionsSheet: View {
                 kind: .primary,
                 size: .large
             ) {
-                onPrimaryAction()
+                onPrimaryAction(viewModel.selections)
                 onDismiss()
             }
             .accessibilityIdentifier("product-options-primary-action")

@@ -38,7 +38,7 @@ final class QuoteInquiryViewModel: ObservableObject {
     @Published private(set) var products: [QuoteInquiryProduct]
     @Published var inquiryType = QuoteInquiryType.custom
     @Published var company = "회사명"
-    @Published var contactName = "홍길동"
+    @Published var contactName = AccountStore.shared.displayName ?? "홍길동"
     @Published var phoneNumber = "010-0000-0000"
     @Published var email = "example@email.com"
     @Published var deliveryDate = ""
@@ -46,8 +46,19 @@ final class QuoteInquiryViewModel: ObservableObject {
     @Published var details = ""
     @Published private(set) var attachmentNames: [String] = []
     @Published private(set) var agreedToPrivacy = false
+    @Published private(set) var submittedQuote: APIQuote?
+    @Published private(set) var isSubmitting = false
+
+    private let productID: Int64?
 
     init(product: HomeProduct? = nil) {
+        productID = product.flatMap { Int64($0.id) }
+        // A signed-in member starts from their own contact details instead of the Figma placeholders.
+        if let profile = AccountStore.shared.profile {
+            company = ""
+            phoneNumber = profile.phone ?? ""
+            email = profile.email ?? ""
+        }
         if let product {
             products = [QuoteInquiryProduct(
                 id: product.id,
@@ -73,13 +84,44 @@ final class QuoteInquiryViewModel: ObservableObject {
             "\(product.name) 외 \(max(products.count - 1, 0))건"
         } ?? "제품 없음"
         return QuoteInquiryCompletionDetails(
-            inquiryNumber: "Q-00000000-000",
+            inquiryNumber: submittedQuote?.id.map { "Q-\($0)" } ?? "Q-00000000-000",
             inquiryType: inquiryType.rawValue,
             companyName: company,
             contactName: contactName,
             productSummary: productSummary,
             deliveryDate: deliveryDate.isEmpty ? "0000.00.00" : deliveryDate
         )
+    }
+
+    /// `POST /api/v1/quotes`. The server keeps one free-text `content`, so the form's
+    /// type, products, delivery date / area and attachment names are written into it.
+    func submit() async throws {
+        isSubmitting = true
+        defer { isSubmitting = false }
+        let trimmedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        submittedQuote = try await AppServices.shared.submitQuote(APIQuoteCreateRequest(
+            productId: productID,
+            companyName: company.trimmingCharacters(in: .whitespacesAndNewlines),
+            managerName: contactName.trimmingCharacters(in: .whitespacesAndNewlines),
+            phone: phoneNumber.trimmingCharacters(in: .whitespacesAndNewlines),
+            email: trimmedEmail.isEmpty ? nil : trimmedEmail,
+            content: requestContent,
+            privacyAgreed: agreedToPrivacy
+        ))
+    }
+
+    var requestContent: String {
+        var sections = ["[문의 유형] \(inquiryType.rawValue)"]
+        if !products.isEmpty {
+            let lines = products.map { "- \($0.name) / 옵션 \($0.option) / \($0.quantity)개" }
+            sections.append((["[문의 상품]"] + lines).joined(separator: "\n"))
+        }
+        if !deliveryDate.isEmpty { sections.append("[납품 희망일] \(deliveryDate)") }
+        if !deliveryArea.isEmpty { sections.append("[납품 지역] \(deliveryArea)") }
+        if !attachmentNames.isEmpty { sections.append("[첨부 파일] \(attachmentNames.joined(separator: ", "))") }
+        let trimmedDetails = details.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmedDetails.isEmpty { sections.append("[상세 내용]\n\(trimmedDetails)") }
+        return sections.joined(separator: "\n\n")
     }
 
     func addSampleProduct() {

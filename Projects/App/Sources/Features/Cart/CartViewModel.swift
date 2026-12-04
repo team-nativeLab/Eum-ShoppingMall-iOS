@@ -6,6 +6,8 @@ final class CartViewModel: ObservableObject {
     @Published private(set) var items: [CartItem]
     @Published private(set) var shippingPolicy: CartShippingPolicy?
     @Published private(set) var errorMessage: String?
+    /// Hides the guest "save your cart" notice once a member session exists.
+    @Published private(set) var isSignedIn = false
 
     private let usesLocalSamples: Bool
 
@@ -37,11 +39,21 @@ final class CartViewModel: ObservableObject {
 
     func loadCart() async {
         guard !usesLocalSamples else { return }
+        isSignedIn = await AppServices.shared.authSession?.isSignedIn ?? false
         do {
             apply(try await AppServices.shared.myCart())
             errorMessage = nil
         } catch {
             errorMessage = Self.message(for: error, fallback: "장바구니를 불러오지 못했습니다.")
+        }
+    }
+
+    /// Selected, orderable, priced items for `CheckoutSession` (quote-only and sold-out items are excluded).
+    var checkoutLines: [CheckoutLine] {
+        items.compactMap { item in
+            guard item.isSelected, !item.isSoldOut, !item.isQuoteProduct,
+                  let skuID = Int64(item.id), let price = item.price else { return nil }
+            return CheckoutLine(skuID: skuID, title: item.title, option: item.option, quantity: item.quantity, unitPrice: price)
         }
     }
 

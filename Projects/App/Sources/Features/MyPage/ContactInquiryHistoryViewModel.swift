@@ -31,7 +31,39 @@ final class ContactInquiryHistoryViewModel: ObservableObject {
     @Published private(set) var inquiries: [ContactInquiryRecord]
 
     init(inquiries: [ContactInquiryRecord]? = nil) {
-        self.inquiries = inquiries ?? (DebugLaunchState.matches("A-31z") ? [] : Self.sampleInquiries)
+        let showsSamples = CatalogRepository.usesLocalSamples && !DebugLaunchState.matches("A-31z")
+        self.inquiries = inquiries ?? (showsSamples ? Self.sampleInquiries : [])
+    }
+
+    /// Loads `GET /api/v1/support/inquiries` in live runs.
+    func load() async {
+        guard !CatalogRepository.usesLocalSamples else { return }
+        guard let items = try? await AppServices.shared.myInquiries() else { return }
+        inquiries = items.compactMap(Self.record(from:))
+    }
+
+    static func record(from inquiry: APIInquiry) -> ContactInquiryRecord? {
+        guard let id = inquiry.id else { return nil }
+        let content = inquiry.content ?? ""
+        let answered = inquiry.status?.uppercased() == "ANSWERED" || !(inquiry.answer ?? "").isEmpty
+        return ContactInquiryRecord(
+            id: String(id),
+            date: displayDate(inquiry.createdAt),
+            category: inquiry.inquiryType ?? "기타",
+            status: answered ? .answered : .pending,
+            title: inquiry.title ?? "문의",
+            summary: String(content.prefix(80)),
+            relatedOrderNumber: "",
+            content: content,
+            attachmentName: nil,
+            answerDate: answered ? "" : nil,
+            answer: inquiry.answer
+        )
+    }
+
+    private static func displayDate(_ raw: String?) -> String {
+        guard let raw, raw.count >= 10 else { return "" }
+        return raw.prefix(10).replacingOccurrences(of: "-", with: ".")
     }
 
     var visibleInquiries: [ContactInquiryRecord] {

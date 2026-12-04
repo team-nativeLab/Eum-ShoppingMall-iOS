@@ -17,7 +17,7 @@ final class AddressEditorViewModel: ObservableObject {
     init(address: ShippingAddress? = nil) {
         addressID = address?.id ?? UUID().uuidString
         name = address?.name ?? ""
-        recipient = address?.recipient ?? "홍길동"
+        recipient = address?.recipient ?? AccountStore.shared.displayName ?? "홍길동"
         phoneNumber = address == nil ? "010-0000" : address?.phoneNumber ?? ""
         postalCode = address?.postalAddress.replacingOccurrences(of: "(", with: "").replacingOccurrences(of: ")", with: "") ?? "00000"
         self.address = address?.detailAddress ?? "주소"

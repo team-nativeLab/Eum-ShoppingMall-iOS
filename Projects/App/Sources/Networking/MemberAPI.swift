@@ -43,6 +43,13 @@ struct MemberAPI {
         _ = try await client.send(request)
     }
 
+    /// GET /api/v1/me/withdrawal-check — 탈퇴 가능 여부, 막는 주문 수, 비밀번호 필요 여부.
+    func withdrawalCheck(accessToken: String) async throws -> APIWithdrawalCheck {
+        try await client.sendData(
+            APIRequest<APIWithdrawalCheck>(path: "api/v1/me/withdrawal-check", accessToken: accessToken)
+        )
+    }
+
     func withdraw(password: String, accessToken: String) async throws {
         let request = try APIRequest<APIEmptyPayload>.json(
             path: "api/v1/me",
@@ -52,6 +59,12 @@ struct MemberAPI {
         )
         _ = try await client.send(request)
     }
+}
+
+struct APIWithdrawalCheck: Decodable, Equatable {
+    let withdrawable: Bool
+    let activeOrderCount: Int
+    let passwordRequired: Bool
 }
 
 struct APIMemberProfile: Decodable {

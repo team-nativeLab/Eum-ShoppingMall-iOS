@@ -2,7 +2,10 @@ import SwiftUI
 
 struct CheckoutPaymentView: View {
     @StateObject private var viewModel: CheckoutPaymentViewModel
+    @ObservedObject private var session = CheckoutSession.shared
     @State private var presentedMessage: String?
+    @State private var tossRequest: TossPaymentRequest?
+    @State private var isProcessingPayment = false
 
     let onBack: () -> Void
     let onPaymentComplete: (CheckoutPaymentMethod) -> Void
@@ -57,6 +60,76 @@ struct CheckoutPaymentView: View {
             Button("확인", role: .cancel) { presentedMessage = nil }
         } message: {
             Text(presentedMessage ?? "")
+        }
+        .fullScreenCover(item: $tossRequest) { request in
+            TossPaymentView(request: request, onResult: handlePaymentResult)
+        }
+        .onAppear {
+            if let first = paymentMethods.first, !paymentMethods.contains(viewModel.selectedPaymentMethod) {
+                viewModel.selectPaymentMethod(first)
+            }
+        }
+    }
+
+    /// Live runs offer the methods `GET /checkout/options` lists; sample runs keep every Figma method.
+    private var paymentMethods: [CheckoutPaymentMethod] {
+        guard session.isLive, !session.paymentMethodIDs.isEmpty else { return CheckoutPaymentMethod.allCases }
+        return CheckoutPaymentMethod.allCases.filter { session.paymentMethodIDs.contains($0.serverID) }
+    }
+
+    private func won(_ amount: Int) -> String { "₩\(amount.formatted())" }
+
+    /// 주문 생성(`POST /orders`) → 토스 결제창 → 결제 승인(`POST /payments/confirm`).
+    private func startPayment() {
+        guard session.isLive else {
+            onPaymentComplete(viewModel.selectedPaymentMethod)
+            return
+        }
+        guard let clientKey = CheckoutSession.tossClientKey else {
+            presentedMessage = CheckoutSessionError.missingClientKey.errorDescription
+            return
+        }
+        isProcessingPayment = true
+        Task {
+            defer { isProcessingPayment = false }
+            do {
+                let order = try await session.createOrderIfNeeded()
+                guard let orderNo = order.orderNo else {
+                    presentedMessage = "주문번호를 받지 못했습니다. 잠시 후 다시 시도해 주세요."
+                    return
+                }
+                tossRequest = TossPaymentRequest(
+                    clientKey: clientKey,
+                    method: viewModel.selectedPaymentMethod,
+                    orderNo: orderNo,
+                    orderName: order.orderName ?? session.orderSummaryTitle,
+                    amount: order.amount,
+                    customerName: session.address?.recipient
+                )
+            } catch {
+                presentedMessage = session.message(for: error)
+            }
+        }
+    }
+
+    private func handlePaymentResult(_ result: TossPaymentResult) {
+        let method = viewModel.selectedPaymentMethod
+        tossRequest = nil
+        switch result {
+        case let .success(paymentKey, orderNo, amount):
+            isProcessingPayment = true
+            Task {
+                defer { isProcessingPayment = false }
+                do {
+                    try await session.confirmPayment(paymentKey: paymentKey, orderNo: orderNo, amount: amount, method: method)
+                    onPaymentComplete(method)
+                } catch {
+                    presentedMessage = session.message(for: error)
+                }
+            }
+        case let .failure(code, message):
+            let cancelled = ["USER_CANCEL", "PAY_PROCESS_CANCELED"].contains(code)
+            presentedMessage = cancelled ? "결제를 취소했습니다." : message
         }
     }
 
@@ -151,7 +224,7 @@ struct CheckoutPaymentView: View {
         VStack(alignment: .leading, spacing: 0) {
             CheckoutPaymentSectionHeading(title: "결제수단")
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                ForEach(CheckoutPaymentMethod.allCases) { method in
+                ForEach(paymentMethods) { method in
                     CheckoutPaymentMethodButton(method: method, isSelected: viewModel.selectedPaymentMethod == method) {
                         viewModel.selectPaymentMethod(method)
                     }
@@ -196,8 +269,8 @@ struct CheckoutPaymentView: View {
             CheckoutPaymentSectionHeading(title: "결제 금액")
             VStack(spacing: 0) {
                 VStack(spacing: 8) {
-                    amountRow(title: "상품금액", amount: "₩00,000")
-                    amountRow(title: "배송비", amount: "₩0")
+                    amountRow(title: "상품금액", amount: session.isLive ? won(session.itemTotal) : "₩00,000")
+                    amountRow(title: "배송비", amount: session.isLive ? won(session.shippingFee) : "₩0")
                     amountRow(title: "할인", amount: "-₩0")
                 }
                 Rectangle()
@@ -210,7 +283,7 @@ struct CheckoutPaymentView: View {
                         .tracking(-0.07)
                         .foregroundStyle(EUMColor.text1SwiftUI)
                     Spacer()
-                    Text("₩00,000")
+                    Text(session.isLive ? won(session.paymentTotal) : "₩00,000")
                         .font(.custom(EUMFontName.bold, size: 24, relativeTo: .title))
                         .tracking(-0.6)
                         .foregroundStyle(EUMColor.text1SwiftUI)
@@ -302,10 +375,14 @@ struct CheckoutPaymentView: View {
 
     private var bottomAction: some View {
         VStack(spacing: 0) {
-            EUMButton(title: "₩00,000 결제하기", size: .large) {
-                onPaymentComplete(viewModel.selectedPaymentMethod)
-            }
-                .disabled(!viewModel.canPay)
+            EUMButton(
+                title: isProcessingPayment
+                    ? "결제 진행 중…"
+                    : "\(session.isLive ? won(session.paymentTotal) : "₩00,000") 결제하기",
+                size: .large,
+                action: startPayment
+            )
+                .disabled(!viewModel.canPay || isProcessingPayment)
                 .padding(.horizontal, horizontalInset)
                 .padding(.vertical, 12)
         }

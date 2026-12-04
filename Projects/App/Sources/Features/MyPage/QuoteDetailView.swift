@@ -187,7 +187,7 @@ struct QuoteDetailView: View {
     private var requesterCard: some View {
         detailCard(title: "문의자 정보") {
             detailRow(title: "회사명", value: viewModel.company)
-            detailRow(title: "담당자", value: "홍길동")
+            detailRow(title: "담당자", value: viewModel.requesterName)
             detailRow(title: "연락처", value: viewModel.contact)
             detailRow(title: "이메일", value: viewModel.email)
         }

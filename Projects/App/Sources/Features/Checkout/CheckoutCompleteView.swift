@@ -18,18 +18,27 @@ struct CheckoutCompletedOrder: Equatable {
 @MainActor
 final class CheckoutCompleteViewModel: ObservableObject {
     let order: CheckoutCompletedOrder
-    let bankName = "00은행"
-    let accountNumber = "000-000000-00000"
-    let accountHolder = "예금주명"
-    let depositDeadline = "0000.00.00 00:00까지"
+    let bankName: String
+    let accountNumber: String
+    let accountHolder: String
+    let depositDeadline: String
 
-    init(paymentMethod: CheckoutPaymentMethod = .creditCard) {
-        order = CheckoutCompletedOrder(
+    /// `completed` comes from the confirmed server order; sample runs fall back to the Figma placeholders.
+    init(
+        paymentMethod: CheckoutPaymentMethod = .creditCard,
+        completed: CheckoutCompletedOrder? = nil,
+        virtualAccount: CheckoutVirtualAccount? = nil
+    ) {
+        order = completed ?? CheckoutCompletedOrder(
             orderNumber: CheckoutCompletedOrder.mock.orderNumber,
             paymentAmount: CheckoutCompletedOrder.mock.paymentAmount,
             paymentMethod: paymentMethod,
             shippingAddress: CheckoutCompletedOrder.mock.shippingAddress
         )
+        bankName = virtualAccount?.bankName ?? "00은행"
+        accountNumber = virtualAccount?.accountNumber ?? "000-000000-00000"
+        accountHolder = virtualAccount?.accountHolder ?? "예금주명"
+        depositDeadline = virtualAccount?.dueDate ?? "0000.00.00 00:00까지"
     }
 }
 
@@ -47,7 +56,12 @@ struct CheckoutCompleteView: View {
         onContinueShopping: @escaping () -> Void,
         onOrderDetails: @escaping () -> Void
     ) {
-        _viewModel = StateObject(wrappedValue: CheckoutCompleteViewModel(paymentMethod: paymentMethod))
+        let session = CheckoutSession.shared
+        _viewModel = StateObject(wrappedValue: CheckoutCompleteViewModel(
+            paymentMethod: paymentMethod,
+            completed: session.isLive ? session.completedOrder : nil,
+            virtualAccount: session.isLive ? session.virtualAccount : nil
+        ))
         self.onClose = onClose
         self.onContinueShopping = onContinueShopping
         self.onOrderDetails = onOrderDetails

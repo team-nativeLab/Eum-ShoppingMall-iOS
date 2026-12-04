@@ -59,7 +59,7 @@ struct AccountWithdrawalBlockedView: View {
                 .tracking(-0.44)
                 .foregroundStyle(EUMColor.text1SwiftUI)
                 .fixedSize(horizontal: false, vertical: true)
-            Text("\(viewModel.memberName)님, 탈퇴하면 아래 혜택과 정보가 모두 사라집니다.")
+            Text("\(AccountStore.shared.displayName ?? viewModel.memberName)님, 탈퇴하면 아래 혜택과 정보가 모두 사라집니다.")
                 .font(EUMTypography.bodySmall)
                 .tracking(-0.07)
                 .foregroundStyle(EUMColor.text2SwiftUI)
