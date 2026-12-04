@@ -17,6 +17,27 @@ struct CustomerCenterFAQ: Identifiable, Equatable {
     let answer: String?
 }
 
+extension CustomerCenterFAQ {
+    /// `GET /api/v1/faqs` item; the server category text is matched to the app's chips.
+    init?(_ faq: APIFAQ) {
+        guard let id = faq.id, let question = faq.question else { return nil }
+        let category = faq.category ?? ""
+        let mapped: CustomerCenterFAQCategory
+        if category.contains("교환") || category.contains("반품") {
+            mapped = .exchangeReturn
+        } else if category.contains("배송") {
+            mapped = .delivery
+        } else if category.contains("회원") {
+            mapped = .member
+        } else if category.contains("주문") || category.contains("결제") {
+            mapped = .orderPayment
+        } else {
+            mapped = .all
+        }
+        self.init(id: String(id), question: question, category: mapped, answer: faq.answer)
+    }
+}
+
 struct CustomerCenterViewModel {
     let phoneNumber = "0000-0000"
     let operatingHours = "평일 00:00 – 00:00 (주말·공휴일 휴무)"

@@ -53,8 +53,19 @@ struct QuoteInquiryView: View {
                         .padding(.vertical, 24)
                     }
                     .scrollIndicators(.hidden)
-                    QuoteInquiryBottomAction(isEnabled: viewModel.canSubmit) {
-                        isSubmitted = true
+                    QuoteInquiryBottomAction(isEnabled: viewModel.canSubmit && !viewModel.isSubmitting) {
+                        guard !CatalogRepository.usesLocalSamples else {
+                            isSubmitted = true
+                            return
+                        }
+                        Task {
+                            do {
+                                try await viewModel.submit()
+                                isSubmitted = true
+                            } catch {
+                                presentedMessage = Self.message(for: error)
+                            }
+                        }
                     }
                 }
             }
@@ -140,6 +151,14 @@ struct QuoteInquiryView: View {
             .dateTime.year().month().day().locale(Locale(identifier: "ko_KR"))
         )
         isDatePickerPresented = false
+    }
+
+    private static func message(for error: Error) -> String {
+        if case APIClientError.serverRejected(_, let message, _) = error, !message.isEmpty { return message }
+        if case APIClientError.httpFailure(_, let payload) = error, let message = payload?.message, !message.isEmpty {
+            return message
+        }
+        return "견적 문의를 접수하지 못했습니다. 잠시 후 다시 시도해 주세요."
     }
 
     private func handleFileImport(_ result: Result<[URL], Error>) {

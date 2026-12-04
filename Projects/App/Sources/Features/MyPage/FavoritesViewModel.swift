@@ -17,7 +17,7 @@ final class FavoritesViewModel: ObservableObject {
     @Published private(set) var selectedProductIDs: Set<String> = []
 
     init() {
-        products = AccountSampleData.isEmpty ? [] : Self.samples
+        products = AccountSampleData.showsSamples ? Self.samples : []
     }
 
     init(products: [HomeProduct]) {

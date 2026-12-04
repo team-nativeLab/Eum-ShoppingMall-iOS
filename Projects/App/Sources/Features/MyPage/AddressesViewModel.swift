@@ -40,7 +40,7 @@ final class AddressesViewModel: ObservableObject {
         self.addresses = addresses ?? (usesLocalSamples && !AccountSampleData.isEmpty ? Self.samples : [])
     }
 
-    let addressLimitNotice = "배송지 정보는 계정과 연동됩니다. 배송 요청사항은 현재 서버 API에서 저장할 수 없습니다."
+    let addressLimitNotice = "기본 배송지는 주문할 때 자동으로 선택됩니다."
 
     func load() async {
         guard !usesLocalSamples else { return }

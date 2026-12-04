@@ -4,7 +4,7 @@ import XCTest
 @MainActor
 final class PointsViewModelTests: XCTestCase {
     func testHistoryMatchesInitialFigmaList() {
-        let viewModel = PointsViewModel()
+        let viewModel = PointsViewModel(history: PointsViewModel.samples)
 
         XCTAssertEqual(viewModel.filteredHistory.count, 6)
         XCTAssertEqual(viewModel.availablePoints, "0원")
@@ -12,7 +12,7 @@ final class PointsViewModelTests: XCTestCase {
     }
 
     func testFiltersByEarnedUsedAndExpiredKinds() {
-        let viewModel = PointsViewModel()
+        let viewModel = PointsViewModel(history: PointsViewModel.samples)
 
         viewModel.selectedFilter = .earned
         XCTAssertEqual(viewModel.filteredHistory.count, 4)

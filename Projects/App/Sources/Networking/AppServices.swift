@@ -41,6 +41,13 @@ final class AppServices {
         return profile
     }
 
+    func myWithdrawalCheck() async throws -> APIWithdrawalCheck {
+        guard let api, let authSession else { throw APIClientError.missingBaseURL }
+        return try await authSession.authorized { token in
+            try await api.member.withdrawalCheck(accessToken: token)
+        }
+    }
+
     func changeMyPassword(currentPassword: String, newPassword: String) async throws {
         guard let api, let authSession else { throw APIClientError.missingBaseURL }
         try await authSession.authorized { token in
@@ -79,6 +86,60 @@ final class AppServices {
     func myCart() async throws -> APICartResponse {
         guard let api, let authSession else { throw APIClientError.missingBaseURL }
         return try await authSession.authorized { token in try await api.cart.cart(accessToken: token) }
+    }
+
+    /// POST /api/v1/orders — one Idempotency-Key per order attempt so a double tap creates one order.
+    func createMyOrder(
+        items: [APIOrderItemRequest],
+        delivery: APIOrderDeliveryRequest,
+        idempotencyKey: String
+    ) async throws -> APIOrderCreateResponse {
+        guard let api, let authSession else { throw APIClientError.missingBaseURL }
+        return try await authSession.authorized { token in
+            try await api.orders.createOrder(items: items, delivery: delivery, idempotencyKey: idempotencyKey, accessToken: token)
+        }
+    }
+
+    /// POST /api/v1/payments/confirm — approves the Toss payment the payment window returned.
+    func confirmMyPayment(paymentKey: String, orderNo: String, amount: Int64) async throws -> APIOrderDetail {
+        guard let api, let authSession else { throw APIClientError.missingBaseURL }
+        return try await authSession.authorized { token in
+            try await api.orders.confirmPayment(paymentKey: paymentKey, orderID: orderNo, amount: amount, accessToken: token)
+        }
+    }
+
+    /// POST /api/v1/quotes — guests may submit too; a signed-in member's quote shows up in 내 견적 문의.
+    func submitQuote(_ quote: APIQuoteCreateRequest) async throws -> APIQuote {
+        guard let api else { throw APIClientError.missingBaseURL }
+        if let authSession, await authSession.isSignedIn {
+            return try await authSession.authorized { token in try await api.quotes.create(quote, accessToken: token) }
+        }
+        return try await api.quotes.create(quote)
+    }
+
+    /// GET /api/v1/quotes — quotes the member submitted while signed in, newest first.
+    func myQuotes() async throws -> [APIQuote] {
+        guard let api, let authSession else { throw APIClientError.missingBaseURL }
+        return try await authSession.authorized { token in
+            try await api.quotes.myQuotes(page: 0, size: 50, accessToken: token).content
+        }
+    }
+
+    /// POST /api/v1/support/inquiries — a signed-in member's inquiry shows up in 1:1 문의 내역.
+    func submitInquiry(_ inquiry: APIInquiryCreateRequest) async throws -> APIInquiry {
+        guard let api else { throw APIClientError.missingBaseURL }
+        if let authSession, await authSession.isSignedIn {
+            return try await authSession.authorized { token in try await api.support.submitInquiry(inquiry, accessToken: token) }
+        }
+        return try await api.support.submitInquiry(inquiry)
+    }
+
+    /// GET /api/v1/support/inquiries — the member's 1:1 inquiries.
+    func myInquiries() async throws -> [APIInquiry] {
+        guard let api, let authSession else { throw APIClientError.missingBaseURL }
+        return try await authSession.authorized { token in
+            try await api.support.myInquiries(page: 0, size: 50, accessToken: token).content
+        }
     }
 
     func addMyCartItem(skuID: Int64, quantity: Int) async throws -> APICartResponse {

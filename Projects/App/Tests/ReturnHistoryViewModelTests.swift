@@ -4,14 +4,14 @@ import XCTest
 @MainActor
 final class ReturnHistoryViewModelTests: XCTestCase {
     func testAllFilterShowsMockStatusesAndTypes() {
-        let viewModel = ReturnHistoryViewModel()
+        let viewModel = ReturnHistoryViewModel(items: ReturnHistoryItem.samples)
 
         XCTAssertEqual(viewModel.filteredItems.count, 4)
         XCTAssertEqual(viewModel.filteredItems.map(\.status), [.requested, .collecting, .exchangeComplete, .rejected])
     }
 
     func testSelectingFilterShowsOnlyMatchingRequestKind() {
-        let viewModel = ReturnHistoryViewModel()
+        let viewModel = ReturnHistoryViewModel(items: ReturnHistoryItem.samples)
 
         viewModel.select(.returnRequest)
         XCTAssertEqual(viewModel.filteredItems.map(\.kind), [.returnRequest, .returnRequest])
@@ -21,7 +21,7 @@ final class ReturnHistoryViewModelTests: XCTestCase {
     }
 
     func testWithdrawalUpdatesSharedHistoryItemAndKeepsSelectedFilter() {
-        let viewModel = ReturnHistoryViewModel()
+        let viewModel = ReturnHistoryViewModel(items: ReturnHistoryItem.samples)
         viewModel.select(.returnRequest)
 
         let withdrawn = viewModel.markWithdrawn(id: "return-requested")
@@ -33,7 +33,7 @@ final class ReturnHistoryViewModelTests: XCTestCase {
     }
 
     func testAddingLocalRequestPrependsItToVisibleHistory() {
-        let viewModel = ReturnHistoryViewModel()
+        let viewModel = ReturnHistoryViewModel(items: ReturnHistoryItem.samples)
         let request = ReturnHistoryItem(
             id: "return-A-2026-001",
             kind: .cancellation,
@@ -52,7 +52,7 @@ final class ReturnHistoryViewModelTests: XCTestCase {
     }
 
     func testAddingSubmissionsAssignsUniqueApplicationNumbers() {
-        let viewModel = ReturnHistoryViewModel()
+        let viewModel = ReturnHistoryViewModel(items: ReturnHistoryItem.samples)
         let request = ReturnHistoryItem(
             id: "temporary",
             kind: .returnRequest,

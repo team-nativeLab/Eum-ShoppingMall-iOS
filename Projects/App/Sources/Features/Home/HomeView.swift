@@ -12,6 +12,8 @@ struct HomeView: View {
     @State private var isShowingDrawer = false
     @State private var isGuestAccount = false
     @State private var presentedMessage: String?
+    /// Debug-screen routes open the blocked screen directly; real runs overwrite it from the server.
+    @State private var activeWithdrawalOrderCount = AccountWithdrawalEntry.sampleActiveOrderCount
     @State private var companyIntroductionReturnsToDrawer = false
     @State private var hasAppliedDebugScreen = false
 
@@ -238,11 +240,16 @@ struct HomeView: View {
     }
 
     private func showWithdrawalEntry() {
-        openRoute(activeWithdrawalOrderCount > 0 ? .accountWithdrawalBlocked : .accountWithdrawalNotice)
-    }
-
-    private var activeWithdrawalOrderCount: Int {
-        OrderHistoryItem.samples.filter { $0.status != .delivered }.count
+        Task {
+            do {
+                let entry = try await AccountWithdrawalEntry.resolve()
+                activeWithdrawalOrderCount = entry.activeOrderCount
+                openRoute(entry.route)
+            } catch {
+                presentedMessage = (error as? LocalizedError)?.errorDescription
+                    ?? "탈퇴 가능 여부를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요."
+            }
+        }
     }
 }
 
@@ -296,8 +303,8 @@ private extension HomeView {
                 onClose: returnHome,
                 onContinueShopping: returnHome,
                 onOrderDetails: {
-                    let index = paymentMethod == .virtualAccount ? 0 : 1
-                    openRoute(.orderDetail(OrderHistoryItem.samples[index]))
+                    openRoute(.orderDetail(CheckoutSession.shared.completedOrderHistoryItem(paymentMethod: paymentMethod)
+                        ?? OrderHistoryItem.samples[paymentMethod == .virtualAccount ? 0 : 1]))
                 }
             )
         }
@@ -387,14 +394,5 @@ private extension HomeView {
             return
         }
         openRoute(.accountCollection(.contactHistory))
-    }
-}
-
-private extension View {
-    func navigationLayer(isActive: Bool) -> some View {
-        frame(maxWidth: .infinity, maxHeight: .infinity)
-            .opacity(isActive ? 1 : 0)
-            .allowsHitTesting(isActive)
-            .accessibilityHidden(!isActive)
     }
 }

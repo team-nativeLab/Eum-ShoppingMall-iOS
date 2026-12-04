@@ -2,7 +2,8 @@ import SwiftUI
 
 struct CheckoutPaymentView: View {
     @StateObject private var viewModel: CheckoutPaymentViewModel
-    @State private var presentedMessage: String?
+    @ObservedObject private var session = CheckoutSession.shared
+    @StateObject private var flow = CheckoutPaymentFlow()
 
     let onBack: () -> Void
     let onPaymentComplete: (CheckoutPaymentMethod) -> Void
@@ -51,14 +52,32 @@ struct CheckoutPaymentView: View {
             bottomAction
         }
         .alert("안내", isPresented: Binding(
-            get: { presentedMessage != nil },
-            set: { if !$0 { presentedMessage = nil } }
+            get: { flow.message != nil },
+            set: { if !$0 { flow.message = nil } }
         )) {
-            Button("확인", role: .cancel) { presentedMessage = nil }
+            Button("확인", role: .cancel) { flow.message = nil }
         } message: {
-            Text(presentedMessage ?? "")
+            Text(flow.message ?? "")
+        }
+        .fullScreenCover(item: $flow.tossRequest) { request in
+            TossPaymentView(request: request) { result in
+                flow.handle(result, method: viewModel.selectedPaymentMethod, onComplete: onPaymentComplete)
+            }
+        }
+        .onAppear {
+            if let first = paymentMethods.first, !paymentMethods.contains(viewModel.selectedPaymentMethod) {
+                viewModel.selectPaymentMethod(first)
+            }
         }
     }
+
+    /// Live runs offer the methods `GET /checkout/options` lists; sample runs keep every Figma method.
+    private var paymentMethods: [CheckoutPaymentMethod] {
+        guard session.isLive, !session.paymentMethodIDs.isEmpty else { return CheckoutPaymentMethod.allCases }
+        return CheckoutPaymentMethod.allCases.filter { session.paymentMethodIDs.contains($0.serverID) }
+    }
+
+    private func won(_ amount: Int) -> String { "₩\(amount.formatted())" }
 
     private var topBar: some View {
         ZStack {
@@ -104,7 +123,7 @@ struct CheckoutPaymentView: View {
             CheckoutPaymentSectionHeading(title: "할인")
 
             Button {
-                presentedMessage = "사용 가능한 쿠폰이 없어요."
+                flow.message = "사용 가능한 쿠폰이 없어요."
             } label: {
                 HStack {
                     Text("쿠폰")
@@ -137,7 +156,7 @@ struct CheckoutPaymentView: View {
                     .tracking(-0.07)
                     .foregroundStyle(EUMColor.text1SwiftUI)
                 EUMButton(title: "전액 사용", kind: .secondary, size: .small) {
-                    presentedMessage = "사용 가능한 적립금이 없어요."
+                    flow.message = "사용 가능한 적립금이 없어요."
                 }
                 .fixedSize()
             }
@@ -151,7 +170,7 @@ struct CheckoutPaymentView: View {
         VStack(alignment: .leading, spacing: 0) {
             CheckoutPaymentSectionHeading(title: "결제수단")
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                ForEach(CheckoutPaymentMethod.allCases) { method in
+                ForEach(paymentMethods) { method in
                     CheckoutPaymentMethodButton(method: method, isSelected: viewModel.selectedPaymentMethod == method) {
                         viewModel.selectPaymentMethod(method)
                     }
@@ -194,48 +213,16 @@ struct CheckoutPaymentView: View {
     private var paymentAmountSection: some View {
         VStack(alignment: .leading, spacing: 0) {
             CheckoutPaymentSectionHeading(title: "결제 금액")
-            VStack(spacing: 0) {
-                VStack(spacing: 8) {
-                    amountRow(title: "상품금액", amount: "₩00,000")
-                    amountRow(title: "배송비", amount: "₩0")
-                    amountRow(title: "할인", amount: "-₩0")
-                }
-                Rectangle()
-                    .fill(EUMColor.lineSwiftUI)
-                    .frame(height: 1)
-                    .padding(.vertical, 12)
-                HStack {
-                    Text("최종 결제금액")
-                        .font(EUMTypography.labelMedium)
-                        .tracking(-0.07)
-                        .foregroundStyle(EUMColor.text1SwiftUI)
-                    Spacer()
-                    Text("₩00,000")
-                        .font(.custom(EUMFontName.bold, size: 24, relativeTo: .title))
-                        .tracking(-0.6)
-                        .foregroundStyle(EUMColor.text1SwiftUI)
-                }
-            }
-            .padding(20)
-            .background(EUMColor.backgroundSwiftUI, in: RoundedRectangle(cornerRadius: EUMRadius.large))
-            .overlay(RoundedRectangle(cornerRadius: EUMRadius.large).stroke(EUMColor.lineSwiftUI, lineWidth: 1))
+            CheckoutPaymentAmountCard(
+                itemTotal: session.isLive ? won(session.itemTotal) : "₩00,000",
+                shippingFee: session.isLive ? won(session.shippingFee) : "₩0",
+                total: session.isLive ? won(session.paymentTotal) : "₩00,000"
+            )
         }
         .padding(.horizontal, horizontalInset)
         .padding(.top, 4)
         .padding(.bottom, 20)
         .overlay(alignment: .top) { divider }
-    }
-
-    private func amountRow(title: String, amount: String) -> some View {
-        HStack {
-            Text(title)
-                .foregroundStyle(EUMColor.text2SwiftUI)
-            Spacer()
-            Text(amount)
-                .foregroundStyle(EUMColor.text1SwiftUI)
-        }
-        .font(EUMTypography.bodySmall)
-        .tracking(-0.07)
     }
 
     private var agreementSection: some View {
@@ -259,7 +246,7 @@ struct CheckoutPaymentView: View {
 
                 Spacer(minLength: 0)
                 Button {
-                    presentedMessage = "주문 내용과 결제 조건을 확인해 주세요."
+                    flow.message = "주문 내용과 결제 조건을 확인해 주세요."
                 } label: {
                     Image("ProductOptionChevron")
                         .resizable()
@@ -302,10 +289,14 @@ struct CheckoutPaymentView: View {
 
     private var bottomAction: some View {
         VStack(spacing: 0) {
-            EUMButton(title: "₩00,000 결제하기", size: .large) {
-                onPaymentComplete(viewModel.selectedPaymentMethod)
-            }
-                .disabled(!viewModel.canPay)
+            EUMButton(
+                title: flow.isProcessing
+                    ? "결제 진행 중…"
+                    : "\(session.isLive ? won(session.paymentTotal) : "₩00,000") 결제하기",
+                size: .large,
+                action: { flow.start(method: viewModel.selectedPaymentMethod, onComplete: onPaymentComplete) }
+            )
+                .disabled(!viewModel.canPay || flow.isProcessing)
                 .padding(.horizontal, horizontalInset)
                 .padding(.vertical, 12)
         }

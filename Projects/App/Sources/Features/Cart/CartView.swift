@@ -93,6 +93,7 @@ struct CartView: View {
                     Image("DesignSearch")
                         .resizable()
                         .scaledToFit()
+                        .foregroundStyle(EUMColor.text1SwiftUI)
                         .frame(width: 24, height: 24)
                         .frame(width: 44, height: 44)
                 }
@@ -107,7 +108,7 @@ struct CartView: View {
     private var cartContent: some View {
         ScrollView {
             VStack(spacing: presentation == .standard ? 16 : 0) {
-                if presentation == .standard {
+                if presentation == .standard && !viewModel.isSignedIn {
                     CartGuestNotice()
                         .padding(.horizontal, EUMSpacing.homeContentInset)
                         .padding(.top, 20)
@@ -298,6 +299,7 @@ struct CartView: View {
                 if presentation == .zeroOrder {
                     presentedMessage = "견적 문의는 로그인 후 이용할 수 있어요."
                 } else {
+                    CheckoutSession.shared.start(lines: viewModel.checkoutLines)
                     onCheckout()
                 }
             }

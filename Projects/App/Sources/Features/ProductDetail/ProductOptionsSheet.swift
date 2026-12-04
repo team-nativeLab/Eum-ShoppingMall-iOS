@@ -19,7 +19,11 @@ final class ProductOptionsSheetViewModel: ObservableObject {
     @Published private(set) var options: [ProductOptionChoice]
     @Published private(set) var quantities: [String: Int]
 
-    init(options: [ProductOptionChoice]? = nil) {
+    /// Product sale price used when an option has no price of its own (sample options).
+    private let fallbackPrice: Int64?
+
+    init(options: [ProductOptionChoice]? = nil, fallbackPrice: Int64? = nil) {
+        self.fallbackPrice = fallbackPrice
         let resolvedOptions = options ?? Self.sampleOptions
         self.options = resolvedOptions
         quantities = options == nil ? ["L": 1, "XL": 1] : [:]
@@ -32,7 +36,7 @@ final class ProductOptionsSheetViewModel: ObservableObject {
     var totalCount: Int { quantities.values.reduce(0, +) }
 
     var totalPrice: Int64 {
-        selectedOptions.reduce(0) { $0 + ($1.price ?? 0) * Int64(quantity(for: $1.id)) }
+        selectedOptions.reduce(0) { $0 + (price(for: $1) ?? 0) * Int64(quantity(for: $1.id)) }
     }
 
     var selections: [ProductOptionSelection] {
@@ -62,6 +66,8 @@ final class ProductOptionsSheetViewModel: ObservableObject {
 
     func quantity(for optionID: String) -> Int { quantities[optionID, default: 1] }
 
+    func price(for option: ProductOptionChoice) -> Int64? { option.price ?? fallbackPrice }
+
     private static let sampleOptions = ["S", "M", "L", "XL"].map {
         ProductOptionChoice(skuID: nil, name: $0, price: nil, isSoldOut: false)
     }
@@ -72,23 +78,24 @@ struct ProductOptionsSheet: View {
 
     let onDismiss: () -> Void
     let onAddToCart: ([ProductOptionSelection]) async -> Bool
-    let onPrimaryAction: () -> Void
+    let onPrimaryAction: ([ProductOptionSelection]) -> Void
     let isPriceHidden: Bool
     let options: [ProductOptionChoice]?
 
     init(
         onDismiss: @escaping () -> Void,
         onAddToCart: @escaping ([ProductOptionSelection]) async -> Bool,
-        onPrimaryAction: @escaping () -> Void,
+        onPrimaryAction: @escaping ([ProductOptionSelection]) -> Void,
         isPriceHidden: Bool,
-        options: [ProductOptionChoice]? = nil
+        options: [ProductOptionChoice]? = nil,
+        fallbackPrice: Int64? = nil
     ) {
         self.onDismiss = onDismiss
         self.onAddToCart = onAddToCart
         self.onPrimaryAction = onPrimaryAction
         self.isPriceHidden = isPriceHidden
         self.options = options
-        _viewModel = StateObject(wrappedValue: ProductOptionsSheetViewModel(options: options))
+        _viewModel = StateObject(wrappedValue: ProductOptionsSheetViewModel(options: options, fallbackPrice: fallbackPrice))
     }
 
     var body: some View {
@@ -227,7 +234,7 @@ struct ProductOptionsSheet: View {
                 quantityStepper(option: option)
                 Spacer()
                 if !isPriceHidden {
-                    Text(option.price.map { "₩\($0.formatted())" } ?? "가격 정보 없음")
+                    Text(viewModel.price(for: option).map { "₩\($0.formatted())" } ?? "가격 정보 없음")
                         .font(Font.custom(EUMFontName.bold, size: 16, relativeTo: .body))
                         .tracking(-0.08)
                         .foregroundStyle(EUMColor.text1SwiftUI)
@@ -351,7 +358,7 @@ struct ProductOptionsSheet: View {
                 kind: .primary,
                 size: .large
             ) {
-                onPrimaryAction()
+                onPrimaryAction(viewModel.selections)
                 onDismiss()
             }
             .accessibilityIdentifier("product-options-primary-action")

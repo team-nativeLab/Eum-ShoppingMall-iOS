@@ -24,6 +24,12 @@ final class AppDrawerViewModel: ObservableObject {
 
 struct AppDrawerView: View {
     @StateObject private var viewModel = AppDrawerViewModel()
+    @ObservedObject private var account = AccountStore.shared
+
+    /// Signed-in member name from `GET /api/v1/me`; the Figma placeholder stays for sample runs.
+    private var memberName: String {
+        account.displayName.map { "\($0)님" } ?? viewModel.memberName
+    }
 
     @Binding var isPresented: Bool
     let onDismiss: () -> Void
@@ -97,7 +103,7 @@ struct AppDrawerView: View {
 
                 Button(action: onMyInfo) {
                     HStack {
-                        Text(viewModel.memberName)
+                        Text(memberName)
                             .font(EUMTypography.labelLarge)
                             .tracking(-0.16)
                             .foregroundStyle(EUMColor.text1SwiftUI)
@@ -118,7 +124,7 @@ struct AppDrawerView: View {
                     .contentShape(RoundedRectangle(cornerRadius: EUMRadius.large))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(viewModel.memberName) 내 정보")
+                .accessibilityLabel("\(memberName) 내 정보")
             }
             .padding(.top, 8)
             .padding(.horizontal, EUMSpacing.homeContentInset)

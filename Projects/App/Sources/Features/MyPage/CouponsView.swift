@@ -62,6 +62,7 @@ struct CouponsView: View {
             )
                 .font(EUMTypography.bodyMedium)
                 .tracking(-0.075)
+                .foregroundStyle(EUMColor.text1SwiftUI)
                 .padding(.horizontal, 15)
                 .frame(height: 48)
                 .background(EUMColor.backgroundSwiftUI, in: RoundedRectangle(cornerRadius: EUMRadius.button))
@@ -116,7 +117,7 @@ struct CouponsView: View {
                 Button {
                     viewModel.selectedTab = tab
                 } label: {
-                    Text(tab.rawValue)
+                    Text(viewModel.title(for: tab))
                         .font(EUMTypography.labelMedium)
                         .tracking(-0.07)
                         .foregroundStyle(tab == viewModel.selectedTab ? EUMColor.inverseSwiftUI : EUMColor.text2SwiftUI)

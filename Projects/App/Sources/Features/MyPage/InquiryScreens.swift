@@ -74,13 +74,29 @@ final class InquiryComposeViewModel: ObservableObject {
             status: .pending,
             title: resolvedTitle,
             summary: String(content.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80)),
-            relatedOrderNumber: "0000000000",
+            relatedOrderNumber: "",
             content: content.trimmingCharacters(in: .whitespacesAndNewlines),
             attachmentName: selectedPhotos.isEmpty ? nil : "사진 \(selectedPhotos.count)장",
             answerDate: nil,
             answer: nil,
             isPrivate: isPrivate
         )
+    }
+
+    /// `POST /api/v1/support/inquiries` for 1:1 inquiries. Product inquiries stay local until
+    /// product Q&A is connected. The server has no attachment field, so photos are not sent.
+    func submit() async throws -> ContactInquiryRecord {
+        guard context == .contact, !CatalogRepository.usesLocalSamples else { return makeRecord() }
+        let profile = AccountStore.shared.profile
+        let response = try await AppServices.shared.submitInquiry(APIInquiryCreateRequest(
+            inquiryType: inquiryType,
+            title: title.trimmingCharacters(in: .whitespacesAndNewlines),
+            content: content.trimmingCharacters(in: .whitespacesAndNewlines),
+            contactPhone: profile?.phone,
+            contactEmail: profile?.email,
+            privacyAgreed: true
+        ))
+        return ContactInquiryHistoryViewModel.record(from: response) ?? makeRecord()
     }
 
     private static var currentDate: String {
@@ -93,6 +109,8 @@ final class InquiryComposeViewModel: ObservableObject {
 
 struct InquiryComposeView: View {
     @StateObject private var viewModel: InquiryComposeViewModel
+    @State private var presentedMessage: String?
+    @State private var isSubmitting = false
 
     let onBack: () -> Void
     let onSubmit: (ContactInquiryRecord) -> Void
@@ -161,7 +179,21 @@ struct InquiryComposeView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
                 Rectangle().fill(EUMColor.lineSwiftUI).frame(height: 1)
-                Button { onSubmit(viewModel.makeRecord()) } label: {
+                Button {
+                    isSubmitting = true
+                    Task {
+                        defer { isSubmitting = false }
+                        do {
+                            onSubmit(try await viewModel.submit())
+                        } catch {
+                            if case APIClientError.serverRejected(_, let message, _) = error, !message.isEmpty {
+                                presentedMessage = message
+                            } else {
+                                presentedMessage = "문의를 등록하지 못했습니다. 잠시 후 다시 시도해 주세요."
+                            }
+                        }
+                    }
+                } label: {
                     Text("문의 등록")
                         .font(EUMTypography.labelLarge)
                         .foregroundStyle(.white)
@@ -170,12 +202,20 @@ struct InquiryComposeView: View {
                         .background(EUMColor.text1SwiftUI, in: RoundedRectangle(cornerRadius: 10))
                 }
                 .buttonStyle(InquiryPrimaryButtonStyle())
-                .disabled(!viewModel.canSubmit)
+                .disabled(!viewModel.canSubmit || isSubmitting)
                 .accessibilityLabel("문의 등록")
                 .padding(.horizontal, 20)
                 .padding(.vertical, 12)
             }
             .background(EUMColor.backgroundSubtleSwiftUI)
+        }
+        .alert("안내", isPresented: Binding(
+            get: { presentedMessage != nil },
+            set: { if !$0 { presentedMessage = nil } }
+        )) {
+            Button("확인", role: .cancel) { presentedMessage = nil }
+        } message: {
+            Text(presentedMessage ?? "")
         }
     }
 
@@ -218,6 +258,7 @@ struct InquiryComposeView: View {
                 }
                 TextEditor(text: $viewModel.content)
                     .font(EUMTypography.bodyMedium)
+                    .foregroundStyle(EUMColor.text1SwiftUI)
                     .scrollContentBackground(.hidden)
                     .padding(8)
                     .accessibilityLabel("문의 내용")

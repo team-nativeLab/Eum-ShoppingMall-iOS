@@ -14,7 +14,7 @@ final class ProfileEditViewModel: ObservableObject {
     @Published var agreesToEmail = false
     @Published private(set) var isSaving = false
 
-    let businessNumberNotice = "서버가 사업자 상세 정보를 제공하지 않아 이 항목은 편집할 수 없습니다."
+    let businessNumberNotice = "사업자 정보 변경은 고객센터로 문의해 주세요."
     let marketingNotice = "현재 서버는 SMS·이메일별 동의 상태를 제공하지 않아 이 화면에서는 변경할 수 없습니다."
 
     private let updateProfile: (String, String?) async throws -> Void

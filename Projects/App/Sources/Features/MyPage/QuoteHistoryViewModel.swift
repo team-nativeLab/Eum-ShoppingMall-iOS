@@ -45,13 +45,24 @@ struct QuoteInquiryRecord: Identifiable, Equatable {
     let title: String
     let productSummary: String
     let showsDocument: Bool
+    /// What the member submitted (`GET /api/v1/quotes`); nil for Figma sample records.
+    var submitted: QuoteSubmittedDetails?
+}
+
+struct QuoteSubmittedDetails: Equatable {
+    let companyName: String
+    let managerName: String
+    let phone: String
+    let email: String
+    let content: String
 }
 
 @MainActor
 final class QuoteHistoryViewModel: ObservableObject {
     @Published var selectedStatus: QuoteInquiryStatus = .all
 
-    let inquiries: [QuoteInquiryRecord]
+    @Published private(set) var inquiries: [QuoteInquiryRecord]
+    @Published private(set) var errorMessage: String?
 
     static let samples = [
         record("quote-1", status: .quoteSent, showsDocument: true),
@@ -62,7 +73,55 @@ final class QuoteHistoryViewModel: ObservableObject {
     ]
 
     init(inquiries: [QuoteInquiryRecord]? = nil) {
-        self.inquiries = inquiries ?? (AccountSampleData.isEmpty ? [] : Self.samples)
+        self.inquiries = inquiries ?? (AccountSampleData.showsSamples ? Self.samples : [])
+    }
+
+    /// Loads `GET /api/v1/quotes` in live runs; injected and sample records stay as they are.
+    func load() async {
+        guard !CatalogRepository.usesLocalSamples else { return }
+        do {
+            inquiries = try await AppServices.shared.myQuotes().compactMap(Self.record(from:))
+            errorMessage = nil
+        } catch {
+            errorMessage = "견적 문의 내역을 불러오지 못했습니다."
+        }
+    }
+
+    static func record(from quote: APIQuote) -> QuoteInquiryRecord? {
+        guard let id = quote.id else { return nil }
+        let content = quote.content ?? ""
+        let firstLine = content.split(separator: "\n").first.map(String.init) ?? ""
+        let productLine = content.components(separatedBy: "\n").first { $0.hasPrefix("- ") }
+        return QuoteInquiryRecord(
+            id: String(id),
+            date: displayDate(quote.createdAt),
+            inquiryNumber: "Q-\(id)",
+            status: status(from: quote.status),
+            title: firstLine.isEmpty ? "견적 문의" : firstLine.replacingOccurrences(of: "[문의 유형] ", with: "") + " 문의",
+            productSummary: productLine.map { String($0.dropFirst(2)) } ?? (quote.companyName ?? ""),
+            showsDocument: false,
+            submitted: QuoteSubmittedDetails(
+                companyName: quote.companyName ?? "",
+                managerName: quote.managerName ?? "",
+                phone: quote.phone ?? "",
+                email: quote.email ?? "",
+                content: content
+            )
+        )
+    }
+
+    /// Server statuses: RECEIVED(접수), IN_PROGRESS(처리 중), COMPLETED(완료).
+    static func status(from raw: String?) -> QuoteInquiryStatus {
+        switch raw?.uppercased() {
+        case "IN_PROGRESS": .consulting
+        case "COMPLETED": .completed
+        default: .received
+        }
+    }
+
+    private static func displayDate(_ raw: String?) -> String {
+        guard let raw, raw.count >= 10 else { return "" }
+        return raw.prefix(10).replacingOccurrences(of: "-", with: ".")
     }
 
     var visibleInquiries: [QuoteInquiryRecord] {

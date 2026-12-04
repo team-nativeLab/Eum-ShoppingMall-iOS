@@ -18,7 +18,7 @@ final class RecentlyViewedViewModel: ObservableObject {
     @Published private(set) var groups: [RecentlyViewedGroup]
 
     init() {
-        groups = AccountSampleData.isEmpty ? [] : Self.samples
+        groups = AccountSampleData.showsSamples ? Self.samples : []
     }
 
     init(groups: [RecentlyViewedGroup]) {

@@ -28,6 +28,7 @@ struct QuoteHistoryView: View {
             newInquiryButton
         }
         .background((viewModel.inquiries.isEmpty ? AccountEmptyState.background : EUMColor.backgroundSwiftUI).ignoresSafeArea())
+        .task { await viewModel.load() }
     }
 
     private var topBar: some View {

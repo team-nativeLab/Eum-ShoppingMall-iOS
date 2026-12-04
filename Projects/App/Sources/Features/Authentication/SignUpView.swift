@@ -144,13 +144,19 @@ struct SignUpView: View {
 
     private var emailVerificationCodeFields: some View {
         HStack(spacing: 8) {
-            TextField("이메일 인증번호 6자리", text: $viewModel.emailVerificationCode)
+            TextField(
+                "이메일 인증번호 6자리",
+                text: $viewModel.emailVerificationCode,
+                prompt: Text("이메일 인증번호 6자리").foregroundColor(EUMColor.text3SwiftUI)
+            )
                 .font(EUMTypography.bodyMedium)
+                .foregroundStyle(EUMColor.text1SwiftUI)
                 .keyboardType(.asciiCapable)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .padding(.horizontal, 14)
                 .frame(height: 48)
+                .background(EUMColor.backgroundSwiftUI, in: RoundedRectangle(cornerRadius: EUMRadius.button))
                 .overlay(RoundedRectangle(cornerRadius: EUMRadius.button).stroke(EUMColor.text1SwiftUI, lineWidth: 1.5))
                 .accessibilityLabel("이메일 인증번호 6자리")
             EUMButton(title: "확인", kind: .secondary, size: .medium) {

@@ -167,16 +167,18 @@ struct ProductDetailView: View {
                     ProductOptionsSheet(
                         onDismiss: { viewModel.isOptionsPresented = false },
                         onAddToCart: { selections in await viewModel.addToCart(selections) },
-                        onPrimaryAction: {
+                        onPrimaryAction: { selections in
                             viewModel.isOptionsPresented = false
                             if product.isPriceHidden {
                                 onQuoteTap()
                             } else {
+                                CheckoutSession.shared.start(lines: checkoutLines(for: selections))
                                 onPurchase()
                             }
                         },
                         isPriceHidden: product.isPriceHidden,
-                        options: CatalogRepository.usesLocalSamples ? nil : viewModel.productOptions
+                        options: CatalogRepository.usesLocalSamples ? nil : viewModel.productOptions,
+                        fallbackPrice: product.priceAmount.map(Int64.init)
                     )
                     .transition(.move(edge: .bottom))
                 }
@@ -185,6 +187,22 @@ struct ProductDetailView: View {
             }
         }
         .animation(.easeOut(duration: 0.2), value: viewModel.isOptionsPresented)
+    }
+
+    /// "바로 구매" lines from the options sheet: SKU, option name and server price for each choice.
+    private func checkoutLines(for selections: [ProductOptionSelection]) -> [CheckoutLine] {
+        selections.compactMap { selection in
+            guard let skuID = selection.skuID,
+                  let option = viewModel.productOptions.first(where: { $0.skuID == skuID }),
+                  let price = option.price ?? product.priceAmount.map(Int64.init) else { return nil }
+            return CheckoutLine(
+                skuID: skuID,
+                title: product.title,
+                option: option.name,
+                quantity: selection.quantity,
+                unitPrice: Int(price)
+            )
+        }
     }
 
     private var topBar: some View {

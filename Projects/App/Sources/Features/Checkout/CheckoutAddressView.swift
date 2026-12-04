@@ -30,6 +30,7 @@ final class CheckoutAddressViewModel: ObservableObject {
 
 struct CheckoutAddressView: View {
     @StateObject private var viewModel = CheckoutAddressViewModel()
+    @ObservedObject private var session = CheckoutSession.shared
     @State private var presentedMessage: String?
     @State private var isShowingDeliveryRequest = DebugLaunchState.matches("A-47")
     @State private var deliveryRequest = "선택해 주세요"
@@ -57,8 +58,33 @@ struct CheckoutAddressView: View {
         .fullScreenCover(isPresented: $isShowingDeliveryRequest) {
             DeliveryRequestView(initialSelection: deliveryRequest) {
                 deliveryRequest = $0
+                session.deliveryRequest = $0 == "선택해 주세요" ? nil : $0
             }
         }
+        // Reloads on every appearance so a default address changed in 배송지 관리 shows up here.
+        .onAppear { Task { await session.loadContext() } }
+    }
+
+    /// Live runs show the server-backed checkout; sample runs keep the Figma placeholders.
+    private var orderItems: [CheckoutOrderItem] {
+        guard session.isLive else { return viewModel.orderItems }
+        return session.lines.map {
+            CheckoutOrderItem(
+                id: String($0.skuID),
+                title: $0.title,
+                option: "옵션: \($0.option)",
+                quantity: $0.quantity,
+                price: "₩\($0.lineTotal.formatted())"
+            )
+        }
+    }
+
+    private var orderSummaryTitle: String {
+        session.isLive ? session.orderSummaryTitle : viewModel.orderSummaryTitle
+    }
+
+    private var canProceed: Bool {
+        !session.isLive || (session.address != nil && !session.lines.isEmpty)
     }
 
     private var topBar: some View {
@@ -104,6 +130,23 @@ struct CheckoutAddressView: View {
 
     private var addressSection: some View {
         sectionCard("배송지 정보") {
+            if session.isLive {
+                liveAddressContent
+            } else {
+                sampleAddressContent
+            }
+        }
+    }
+
+    private var liveAddressContent: some View {
+        CheckoutLiveAddressCard(
+            address: session.address,
+            emptyText: session.isLoadingContext ? "배송지를 불러오는 중입니다." : (session.contextError ?? "등록된 배송지가 없습니다."),
+            onAddressChange: onAddressChange
+        )
+    }
+
+    private var sampleAddressContent: some View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     Text("홍길동")
@@ -135,7 +178,6 @@ struct CheckoutAddressView: View {
                     .foregroundStyle(EUMColor.text1SwiftUI)
                     .fixedSize(horizontal: false, vertical: true)
             }
-        }
     }
 
     private var deliveryRequestSection: some View {
@@ -168,11 +210,11 @@ struct CheckoutAddressView: View {
     private var deliveryMethodSection: some View {
         sectionCard("배송 방법") {
             HStack {
-                Text("일반 배송 (2~3일)")
+                Text(session.isLive ? session.shippingMethodLabel : "일반 배송 (2~3일)")
                     .font(EUMTypography.bodySmall)
                     .tracking(-0.07)
                 Spacer()
-                Text("무료")
+                Text(session.isLive && session.shippingFee > 0 ? "₩\(session.shippingFee.formatted())" : "무료")
                     .font(EUMTypography.labelMedium)
                     .tracking(-0.07)
             }
@@ -183,7 +225,7 @@ struct CheckoutAddressView: View {
     private var orderItemsSection: some View {
         sectionCard("주문 상품") {
             HStack {
-                Text(viewModel.orderSummaryTitle)
+                Text(orderSummaryTitle)
                     .font(EUMTypography.labelMedium)
                     .tracking(-0.07)
                     .foregroundStyle(EUMColor.text1SwiftUI)
@@ -210,7 +252,7 @@ struct CheckoutAddressView: View {
 
             if viewModel.isOrderItemsExpanded {
                 VStack(spacing: 6) {
-                    ForEach(Array(viewModel.orderItems.enumerated()), id: \.element.id) { index, item in
+                    ForEach(Array(orderItems.enumerated()), id: \.element.id) { index, item in
                         if index > 0 {
                             Rectangle().fill(EUMColor.lineSwiftUI).frame(height: 1)
                         }
@@ -228,7 +270,7 @@ struct CheckoutAddressView: View {
                 .tracking(-0.07)
                 .foregroundStyle(EUMColor.text1SwiftUI)
             Spacer()
-            Text("₩00,000")
+            Text(session.isLive ? "₩\(session.paymentTotal.formatted())" : "₩00,000")
                 .font(.custom(EUMFontName.bold, size: 16))
                 .tracking(-0.08)
                 .foregroundStyle(EUMColor.text1SwiftUI)
@@ -241,6 +283,7 @@ struct CheckoutAddressView: View {
     private var bottomAction: some View {
         VStack(spacing: 0) {
             EUMButton(title: "다음", size: .large, action: onNext)
+                .disabled(!canProceed)
                 .padding(.horizontal, EUMSpacing.homeContentInset)
                 .padding(.vertical, 12)
         }
@@ -269,97 +312,6 @@ struct CheckoutAddressView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .eumCardBackground(cornerRadius: 16)
-    }
-}
-
-struct CheckoutProgress: View {
-    let currentStep: Int
-    var marksCurrentStepComplete = false
-
-    private let titles = ["배송지", "결제", "완료"]
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 8) {
-            ForEach(titles.indices, id: \.self) { index in
-                if index > 0 {
-                    Rectangle()
-                        .fill(index + 1 <= currentStep ? EUMColor.text1SwiftUI : EUMColor.lineSwiftUI)
-                        .frame(height: 1.5)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 11.25)
-                }
-                VStack(spacing: 6) {
-                    let isComplete = index + 1 < currentStep || (marksCurrentStepComplete && index + 1 == currentStep)
-                    Group {
-                        if isComplete {
-                            Image(systemName: "checkmark")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(EUMColor.inverseSwiftUI)
-                        } else {
-                            Text("\(index + 1)")
-                                .font(EUMTypography.captionMedium)
-                                .foregroundStyle(index + 1 == currentStep ? EUMColor.inverseSwiftUI : EUMColor.text3SwiftUI)
-                        }
-                    }
-                    .frame(width: 24, height: 24)
-                    .background(
-                        isComplete || index + 1 == currentStep ? EUMColor.text1SwiftUI : EUMColor.backgroundSwiftUI,
-                        in: Circle()
-                    )
-                    .overlay {
-                        Circle().strokeBorder(
-                            isComplete || index + 1 == currentStep ? Color.clear : EUMColor.lineStrongSwiftUI,
-                            lineWidth: 1.5
-                        )
-                    }
-                    Text(titles[index])
-                        .font(index + 1 <= currentStep ? EUMTypography.captionMedium : EUMTypography.captionRegular)
-                        .foregroundStyle(index + 1 <= currentStep ? EUMColor.text1SwiftUI : EUMColor.text3SwiftUI)
-                }
-                .fixedSize()
-            }
-        }
-        .padding(.horizontal, 40)
-        .padding(.top, 12)
-        .frame(height: 72, alignment: .top)
-        .frame(maxWidth: .infinity)
-        .background(EUMColor.backgroundSwiftUI)
-    }
-}
-
-private struct CheckoutOrderItemRow: View {
-    let item: CheckoutOrderItem
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            RoundedRectangle(cornerRadius: EUMRadius.medium)
-                .fill(EUMColor.surfaceSecondarySwiftUI)
-                .frame(width: 56, height: 56)
-                .overlay {
-                    Image("ProductPlaceholder")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 20, height: 20)
-                }
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(item.title)
-                    .font(EUMTypography.bodySmall)
-                    .tracking(-0.07)
-                    .foregroundStyle(EUMColor.text1SwiftUI)
-                Text("\(item.option) · \(item.quantity)개")
-                    .font(EUMTypography.captionRegular)
-                    .foregroundStyle(EUMColor.text3SwiftUI)
-                Text(item.price)
-                    .font(EUMTypography.labelMedium)
-                    .tracking(-0.07)
-                    .foregroundStyle(EUMColor.text1SwiftUI)
-            }
-            Spacer(minLength: 0)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
     }
 }
 

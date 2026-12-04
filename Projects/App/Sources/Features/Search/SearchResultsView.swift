@@ -162,6 +162,7 @@ struct SearchResultsView: View {
                 Image("DesignSearch")
                     .resizable()
                     .scaledToFit()
+                    .foregroundStyle(EUMColor.text1SwiftUI)
                     .frame(width: 20, height: 20)
                     .accessibilityHidden(true)
 
@@ -190,7 +191,8 @@ struct SearchResultsView: View {
             .padding(.leading, 16)
             .padding(.trailing, 4)
             .frame(height: 44)
-            .background(EUMColor.surfaceSwiftUI, in: Capsule())
+            .background(EUMColor.backgroundSwiftUI, in: Capsule())
+            .overlay(Capsule().stroke(EUMColor.text1SwiftUI, lineWidth: 1.5))
 
             Button("취소", action: onCancel)
                 .font(EUMTypography.bodyMedium)
@@ -238,7 +240,7 @@ struct SearchResultsView: View {
                     Button {
                         viewModel.selectedCategory = category
                     } label: {
-                        Text("\(category) 00")
+                        Text(category == "전체" ? "전체 \(viewModel.visibleProducts.count)" : category)
                             .font(EUMTypography.labelMedium)
                             .tracking(-0.07)
                             .foregroundStyle(isSelected ? EUMColor.inverseSwiftUI : EUMColor.text2SwiftUI)
@@ -260,7 +262,7 @@ struct SearchResultsView: View {
 
     private var resultsToolbar: some View {
         HStack(spacing: 16) {
-            Text("'\(searchText)' 검색 결과 00개")
+            Text("'\(searchText)' 검색 결과 \(viewModel.visibleProducts.count)개")
                 .font(EUMTypography.bodySmall)
                 .tracking(-0.07)
                 .foregroundStyle(EUMColor.text2SwiftUI)

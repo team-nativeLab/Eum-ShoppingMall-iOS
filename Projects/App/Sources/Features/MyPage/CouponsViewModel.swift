@@ -12,7 +12,7 @@ struct Coupon: Identifiable {
 }
 
 enum CouponListTab: String, CaseIterable, Identifiable {
-    case available = "사용 가능 0"
+    case available = "사용 가능"
     case completed = "사용 완료·만료"
 
     var id: String { rawValue }
@@ -47,8 +47,12 @@ final class CouponsViewModel: ObservableObject {
     ]
     @Published private(set) var completedCoupons: [Coupon] = []
 
+    func title(for tab: CouponListTab) -> String {
+        tab == .available ? "\(tab.rawValue) \(availableCoupons.count)" : tab.rawValue
+    }
+
     init(availableCoupons: [Coupon]? = nil) {
-        self.availableCoupons = availableCoupons ?? (AccountSampleData.isEmpty ? [] : Self.samples)
+        self.availableCoupons = availableCoupons ?? (AccountSampleData.showsSamples ? Self.samples : [])
     }
 
     var couponsForSelectedTab: [Coupon] {

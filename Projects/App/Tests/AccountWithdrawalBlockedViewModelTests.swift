@@ -11,10 +11,10 @@ final class AccountWithdrawalBlockedViewModelTests: XCTestCase {
         )
     }
 
-    func testWithdrawalNoticesPreserveFigmaPlaceholderPeriods() {
+    func testWithdrawalNoticesDoNotShowPlaceholderPeriods() {
         let viewModel = AccountWithdrawalBlockedViewModel(activeOrderCount: 1)
 
-        XCTAssertTrue(viewModel.notices[2].contains("기록은 0년"))
-        XCTAssertTrue(viewModel.notices[3].contains("0일"))
+        XCTAssertFalse(viewModel.notices[2].contains("0년"))
+        XCTAssertEqual(viewModel.notices[3], "탈퇴한 이메일로는 일정 기간 다시 가입할 수 없습니다.")
     }
 }

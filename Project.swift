@@ -15,6 +15,7 @@ let project = Project(
                 "UILaunchScreen": [:],
                 "UIAppFonts": ["NotoSansKR-Variable.ttf"],
                 "EUM_API_BASE_URL": "$(EUM_API_BASE_URL)",
+                "TOSS_CLIENT_KEY": "$(TOSS_CLIENT_KEY)",
                 "CFBundleDisplayName": "안전맛집",
                 "CFBundleName": "안전맛집",
                 "UIApplicationSceneManifest": [
@@ -32,7 +33,9 @@ let project = Project(
             settings: .settings(base: [
                 "CODE_SIGNING_ALLOWED": "NO",
                 "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
-                "EUM_API_BASE_URL": "https://eum.https.gsmsv.site"
+                "EUM_API_BASE_URL": "https://eum.https.gsmsv.site",
+                // Toss Payments client key (test_ck_… / live_ck_…). It must pair with the server's secret key.
+                "TOSS_CLIENT_KEY": ""
             ])
         ),
         .target(

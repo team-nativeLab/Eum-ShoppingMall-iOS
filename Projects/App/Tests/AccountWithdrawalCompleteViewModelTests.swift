@@ -9,9 +9,9 @@ final class AccountWithdrawalCompleteViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.completion.rejoinAvailableDate, "0000.00.00 이후")
     }
 
-    func testRetentionNoticePreservesFigmaPlaceholderPeriod() {
+    func testRetentionNoticeDoesNotShowPlaceholderPeriod() {
         let viewModel = AccountWithdrawalCompleteViewModel()
 
-        XCTAssertTrue(viewModel.retentionNotice.contains("0년간"))
+        XCTAssertFalse(viewModel.retentionNotice.contains("0년간"))
     }
 }

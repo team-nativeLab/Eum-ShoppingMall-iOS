@@ -84,7 +84,7 @@ struct CustomerCenterFAQSearchResultsView: View {
                     onContact: onContact
                 )
             } else {
-                Text(viewModel.resultCountTitle)
+                Text(viewModel.resultCountTitle(for: submittedQuery))
                     .font(EUMTypography.captionRegular)
                     .foregroundStyle(EUMColor.text3SwiftUI)
 

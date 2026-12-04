@@ -60,7 +60,7 @@ struct RecentlyViewedView: View {
                 .scaledToFit()
                 .frame(width: 16, height: 16)
                 .padding(.top, 2)
-            Text("최근 본 상품은 최대 0개까지 보관합니다.")
+            Text("최근 본 상품은 최대 30개까지 보관합니다.")
                 .font(EUMTypography.bodySmall)
                 .tracking(-0.07)
                 .foregroundStyle(EUMColor.text2SwiftUI)

@@ -86,15 +86,15 @@ struct PhoneNumberChangeView: View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 8) {
                 fieldLabel("현재 휴대폰 번호")
-                TextField("현재 휴대폰 번호", text: .constant(viewModel.currentPhoneNumber))
+                Text(viewModel.currentPhoneNumber.isEmpty ? "등록된 번호 없음" : viewModel.currentPhoneNumber)
                     .font(EUMTypography.bodyMedium)
                     .tracking(-0.075)
-                    .foregroundStyle(EUMColor.textDisabledSwiftUI)
+                    .foregroundStyle(viewModel.currentPhoneNumber.isEmpty ? EUMColor.text3SwiftUI : EUMColor.text2SwiftUI)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 14)
                     .frame(height: 48)
                     .background(EUMColor.surfaceSwiftUI, in: RoundedRectangle(cornerRadius: 8))
                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(EUMColor.lineSwiftUI, lineWidth: 1))
-                    .disabled(true)
                     .accessibilityLabel("현재 휴대폰 번호")
             }
             phoneVerification
