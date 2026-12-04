@@ -7,12 +7,15 @@ struct CustomerCenterFAQSearchResult: Identifiable, Equatable {
 
 struct CustomerCenterFAQSearchViewModel {
     let query: String
-    let resultCountTitle = "검색 결과 00건"
     let results: [CustomerCenterFAQSearchResult]
 
     init(query: String = DebugLaunchState.matches("A-42z") ? "검색어" : "배송") {
         self.query = query
         results = Self.sampleResults
+    }
+
+    func resultCountTitle(for query: String) -> String {
+        "검색 결과 \(matchingResults(for: query).count)건"
     }
 
     func matchingResults(for query: String) -> [CustomerCenterFAQSearchResult] {

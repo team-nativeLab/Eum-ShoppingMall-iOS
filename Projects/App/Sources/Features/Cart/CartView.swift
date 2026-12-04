@@ -93,6 +93,7 @@ struct CartView: View {
                     Image("DesignSearch")
                         .resizable()
                         .scaledToFit()
+                        .foregroundStyle(EUMColor.text1SwiftUI)
                         .frame(width: 24, height: 24)
                         .frame(width: 44, height: 44)
                 }

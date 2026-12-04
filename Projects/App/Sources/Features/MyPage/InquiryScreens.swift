@@ -74,7 +74,7 @@ final class InquiryComposeViewModel: ObservableObject {
             status: .pending,
             title: resolvedTitle,
             summary: String(content.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80)),
-            relatedOrderNumber: "0000000000",
+            relatedOrderNumber: "",
             content: content.trimmingCharacters(in: .whitespacesAndNewlines),
             attachmentName: selectedPhotos.isEmpty ? nil : "사진 \(selectedPhotos.count)장",
             answerDate: nil,

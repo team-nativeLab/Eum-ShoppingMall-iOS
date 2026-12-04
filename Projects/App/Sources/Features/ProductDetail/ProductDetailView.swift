@@ -177,7 +177,8 @@ struct ProductDetailView: View {
                             }
                         },
                         isPriceHidden: product.isPriceHidden,
-                        options: CatalogRepository.usesLocalSamples ? nil : viewModel.productOptions
+                        options: CatalogRepository.usesLocalSamples ? nil : viewModel.productOptions,
+                        fallbackPrice: product.priceAmount.map(Int64.init)
                     )
                     .transition(.move(edge: .bottom))
                 }
@@ -193,7 +194,7 @@ struct ProductDetailView: View {
         selections.compactMap { selection in
             guard let skuID = selection.skuID,
                   let option = viewModel.productOptions.first(where: { $0.skuID == skuID }),
-                  let price = option.price else { return nil }
+                  let price = option.price ?? product.priceAmount.map(Int64.init) else { return nil }
             return CheckoutLine(
                 skuID: skuID,
                 title: product.title,

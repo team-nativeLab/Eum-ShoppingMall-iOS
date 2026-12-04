@@ -92,7 +92,7 @@ final class ContactInquiryHistoryViewModel: ObservableObject {
             title: "문의 제목",
             summary: "문의 내용",
             relatedOrderNumber: "0000000000",
-            content: "문의 내용",
+            content: "문의 상세 내용이 들어갑니다.",
             attachmentName: "첨부파일.jpg",
             answerDate: status == .answered ? "0000.00.00 00:00" : nil,
             answer: status == .answered ? "답변 내용" : nil

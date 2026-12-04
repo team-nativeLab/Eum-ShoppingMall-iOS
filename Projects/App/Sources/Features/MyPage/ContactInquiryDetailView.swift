@@ -82,8 +82,14 @@ struct ContactInquiryDetailView: View {
     private var inquiryCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             detailRow(title: "문의 유형", value: viewModel.inquiry.category)
-            detailRow(title: "관련 주문", value: viewModel.inquiry.relatedOrderNumber)
+            if !viewModel.inquiry.relatedOrderNumber.isEmpty {
+                detailRow(title: "관련 주문", value: viewModel.inquiry.relatedOrderNumber)
+            }
             Rectangle().fill(EUMColor.lineSwiftUI).frame(height: 1)
+            Text("문의 내용")
+                .font(EUMTypography.labelMedium)
+                .tracking(-0.07)
+                .foregroundStyle(EUMColor.text1SwiftUI)
             Text(viewModel.inquiry.content)
                 .font(EUMTypography.bodyMedium)
                 .tracking(-0.075)

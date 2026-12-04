@@ -42,7 +42,6 @@ struct NotificationsView: View {
                     }
                 }
                 .scrollIndicators(.hidden)
-                retentionNotice
             }
         }
         .background(EUMColor.backgroundSubtleSwiftUI.ignoresSafeArea())
@@ -205,15 +204,6 @@ struct NotificationsView: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityHint("읽음 처리하고 관련 내역 보기")
-    }
-
-    private var retentionNotice: some View {
-        Text("최근 0일 동안의 알림만 보관합니다.")
-            .font(EUMTypography.captionRegular)
-            .foregroundStyle(EUMColor.text3SwiftUI)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
-            .background(EUMColor.backgroundSwiftUI)
     }
 }
 

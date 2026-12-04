@@ -149,7 +149,7 @@ struct PointsView: View {
                 .resizable()
                 .scaledToFit()
                 .frame(width: 16, height: 16)
-            Text("적립금은 결제 시 0원 단위로 사용할 수 있습니다.")
+            Text("적립금은 결제 시 1원 단위로 사용할 수 있습니다.")
                 .font(EUMTypography.bodySmall)
                 .tracking(-0.07)
                 .foregroundStyle(EUMColor.text2SwiftUI)

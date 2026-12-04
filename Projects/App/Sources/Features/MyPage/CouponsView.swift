@@ -117,7 +117,7 @@ struct CouponsView: View {
                 Button {
                     viewModel.selectedTab = tab
                 } label: {
-                    Text(tab.rawValue)
+                    Text(viewModel.title(for: tab))
                         .font(EUMTypography.labelMedium)
                         .tracking(-0.07)
                         .foregroundStyle(tab == viewModel.selectedTab ? EUMColor.inverseSwiftUI : EUMColor.text2SwiftUI)
