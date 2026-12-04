@@ -62,6 +62,20 @@ final class AppServices {
         await AccountStore.shared.logout()
     }
 
+    func myReviewableItems() async throws -> [APIReviewableItemResponse] {
+        guard let api, let authSession else { throw APIClientError.missingBaseURL }
+        return try await authSession.authorized { token in
+            try await api.reviews.reviewableItems(accessToken: token)
+        }
+    }
+
+    func createReview(productID: Int64, request: APIProductReviewCreateRequest) async throws {
+        guard let api, let authSession else { throw APIClientError.missingBaseURL }
+        _ = try await authSession.authorized { token in
+            try await api.reviews.createReview(productID: productID, body: request, accessToken: token)
+        }
+    }
+
     func changeMyPassword(currentPassword: String, newPassword: String) async throws {
         guard let api, let authSession else { throw APIClientError.missingBaseURL }
         try await authSession.authorized { token in

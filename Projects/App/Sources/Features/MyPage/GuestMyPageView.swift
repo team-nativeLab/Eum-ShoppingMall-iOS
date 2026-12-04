@@ -24,11 +24,16 @@ struct GuestRecentProduct: Identifiable {
 
 @MainActor
 final class GuestMyPageViewModel: ObservableObject {
-    let recentProducts = GuestRecentProduct.mock
+    /// Real runs have no server history for guests yet, so the placeholder cards stay in sample runs only.
+    let recentProducts: [GuestRecentProduct]
     let menuItems = [
         MyPageMenuItem(title: "고객센터", iconName: "MyPageSupport"),
         MyPageMenuItem(title: "공지사항", iconName: "MyPageNotices")
     ]
+
+    init(showsSamples: Bool? = nil) {
+        recentProducts = (showsSamples ?? CatalogRepository.usesLocalSamples) ? GuestRecentProduct.mock : []
+    }
 }
 
 struct GuestMyPageView: View {
@@ -50,7 +55,9 @@ struct GuestMyPageView: View {
             ScrollView {
                 VStack(spacing: 32) {
                     loginPanel
-                    recentlyViewed
+                    if !viewModel.recentProducts.isEmpty {
+                        recentlyViewed
+                    }
                     menuCard
                 }
                 .padding(.top, 8)

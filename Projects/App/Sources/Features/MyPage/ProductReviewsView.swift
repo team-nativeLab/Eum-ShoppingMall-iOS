@@ -1,16 +1,7 @@
 import SwiftUI
 
 struct ProductReviewsView: View {
-    private struct Review: Identifiable {
-        let author: String
-        let date: String
-        let rating: Double
-        let option: String
-        let content: String
-        let photoCount: Int
-
-        var id: String { author + date }
-    }
+    private typealias Review = ProductReviewItem
 
     private enum ReviewFilter: Equatable {
         case all
@@ -25,35 +16,11 @@ struct ProductReviewsView: View {
     @State private var selectedFilter = ReviewFilter.all
     @State private var selectedSort = "최신순"
 
-    private let reviews = [
-        Review(
-            author: "이*현",
-            date: "2026.10.20",
-            rating: 5,
-            option: "화이트 · 조절형",
-            content: "가볍고 튼튼해요. 내관 조절이 쉬워 현장에서 오래 착용해도 편합니다.",
-            photoCount: 2
-        ),
-        Review(
-            author: "박*은",
-            date: "2026.10.12",
-            rating: 4,
-            option: "화이트",
-            content: "마감이 깔끔하고 착용감이 안정적입니다. 배송도 빠르게 도착했어요.",
-            photoCount: 0
-        ),
-        Review(
-            author: "최*민",
-            date: "2026.10.05",
-            rating: 4,
-            option: "화이트 · 조절형",
-            content: "가볍고 착용과 조절이 편리해 작업할 때 유용합니다.",
-            photoCount: 1
-        )
-    ]
+    @StateObject private var viewModel: ProductReviewsViewModel
 
     init(product: HomeProduct, onBack: @escaping () -> Void, onSearch: @escaping () -> Void, onWriteReview: @escaping () -> Void) {
         self.product = product
+        _viewModel = StateObject(wrappedValue: ProductReviewsViewModel(product: product))
         self.onBack = onBack
         self.onSearch = onSearch
         self.onWriteReview = onWriteReview
@@ -62,7 +29,9 @@ struct ProductReviewsView: View {
     private var productDetail: ProductDetailContent { ProductDetailContent(product: product) }
 
     private var visibleReviews: [Review] {
+        let reviews = viewModel.reviews
         let filtered = selectedFilter == .photos ? reviews.filter { $0.photoCount > 0 } : reviews
+        guard viewModel.usesSamples else { return filtered }
         switch selectedSort {
         case "평점 높은순": return filtered.sorted { $0.rating > $1.rating }
         case "평점 낮은순": return filtered.sorted { $0.rating < $1.rating }
@@ -95,6 +64,15 @@ struct ProductReviewsView: View {
                     productSummary
                     ratingSummary
                     reviewControls
+                    if viewModel.isLoading && visibleReviews.isEmpty {
+                        ForEach(0..<3, id: \.self) { _ in ReviewSkeletonCard() }
+                    } else if visibleReviews.isEmpty {
+                        Text("아직 작성된 리뷰가 없어요.")
+                            .font(EUMTypography.bodyMedium)
+                            .foregroundStyle(EUMColor.text3SwiftUI)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 48)
+                    }
                     ForEach(visibleReviews) { review in
                         reviewCard(review)
                     }
@@ -108,6 +86,10 @@ struct ProductReviewsView: View {
         .background(EUMColor.backgroundSubtleSwiftUI.ignoresSafeArea())
         .safeAreaInset(edge: .bottom, spacing: 0) {
             bottomAction
+        }
+        .task { await viewModel.reload(sort: selectedSort) }
+        .onChange(of: selectedSort) { _, sort in
+            Task { await viewModel.reload(sort: sort) }
         }
     }
 
@@ -136,19 +118,19 @@ struct ProductReviewsView: View {
 
     private var ratingSummary: some View {
         HStack(spacing: 8) {
-            Text("4.7")
+            Text(viewModel.averageRating.map { String(format: "%.1f", $0) } ?? "-")
                 .font(EUMTypography.heading3)
                 .tracking(-0.27)
                 .foregroundStyle(EUMColor.text1SwiftUI)
                 .frame(width: 50, alignment: .leading)
             HStack(spacing: 7) {
-                ForEach(0..<5, id: \.self) { _ in
-                    Image("RatingStarFilled")
+                ForEach(0..<5, id: \.self) { index in
+                    Image(Double(index) < (viewModel.averageRating ?? 0).rounded() ? "RatingStarFilled" : "RatingStarOutline")
                         .resizable()
                         .frame(width: 28, height: 28)
                 }
             }
-            Text("리뷰 3개")
+            Text("리뷰 \(viewModel.totalCount)개")
                 .font(EUMTypography.bodySmall)
                 .tracking(-0.07)
                 .foregroundStyle(EUMColor.text2SwiftUI)
@@ -163,8 +145,10 @@ struct ProductReviewsView: View {
 
     private var reviewControls: some View {
         HStack(spacing: 8) {
-            filterButton(title: "전체 3", filter: .all)
-            filterButton(title: "사진 리뷰", filter: .photos)
+            filterButton(title: "전체 \(viewModel.totalCount)", filter: .all)
+            if viewModel.usesSamples {
+                filterButton(title: "사진 리뷰", filter: .photos)
+            }
             Spacer(minLength: 4)
             Menu {
                 ForEach(["최신순", "평점 높은순", "평점 낮은순"], id: \.self) { sort in

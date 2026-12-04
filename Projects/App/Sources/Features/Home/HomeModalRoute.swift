@@ -65,3 +65,11 @@ extension HomeModalRoute {
         }
     }
 }
+
+extension HomeModalRoute {
+    /// 교환·반품은 서버 API가 생기기 전까지 실제 실행에서 1:1 문의로 접수한다(샘플 실행은 Figma 화면 유지).
+    @MainActor
+    static func returnEntry(_ route: HomeModalRoute) -> HomeModalRoute {
+        CatalogRepository.usesLocalSamples ? route : .inquiryCompose(.contact)
+    }
+}
