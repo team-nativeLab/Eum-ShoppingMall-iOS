@@ -3,6 +3,7 @@ import SwiftUI
 struct AccountWithdrawalReasonView: View {
     @StateObject private var viewModel = AccountWithdrawalReasonViewModel()
     @State private var isShowingConfirmation = DebugLaunchState.matches("A-26c")
+    @State private var failureMessage: String?
 
     let onBack: () -> Void
     let onSubmit: () -> Void
@@ -32,6 +33,11 @@ struct AccountWithdrawalReasonView: View {
             if isShowingConfirmation {
                 confirmationOverlay
             }
+        }
+        .alert("탈퇴하지 못했어요", isPresented: failureBinding) {
+            Button("확인", role: .cancel) {}
+        } message: {
+            Text(failureMessage ?? "")
         }
     }
 
@@ -153,9 +159,9 @@ struct AccountWithdrawalReasonView: View {
             HStack(spacing: 8) {
                 Group {
                     if viewModel.isPasswordVisible {
-                        TextField("현재 비밀번호", text: passwordBinding)
+                        TextField("현재 비밀번호", text: passwordBinding, prompt: Text("현재 비밀번호").foregroundColor(EUMColor.text3SwiftUI))
                     } else {
-                        SecureField("현재 비밀번호", text: passwordBinding)
+                        SecureField("현재 비밀번호", text: passwordBinding, prompt: Text("현재 비밀번호").foregroundColor(EUMColor.text3SwiftUI))
                     }
                 }
                 .font(EUMTypography.bodyMedium)
@@ -257,10 +263,10 @@ struct AccountWithdrawalReasonView: View {
                     EUMButton(title: "취소", kind: .secondary, size: .medium) {
                         isShowingConfirmation = false
                     }
-                    EUMButton(title: "탈퇴하기", kind: .danger, size: .medium) {
-                        isShowingConfirmation = false
-                        onSubmit()
+                    EUMButton(title: viewModel.isSubmitting ? "탈퇴 처리 중" : "탈퇴하기", kind: .danger, size: .medium) {
+                        submit()
                     }
+                    .disabled(viewModel.isSubmitting)
                 }
             }
             .padding(24)
@@ -301,5 +307,23 @@ struct AccountWithdrawalReasonView: View {
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .eumCardBackground(cornerRadius: 8)
+    }
+}
+
+private extension AccountWithdrawalReasonView {
+    var failureBinding: Binding<Bool> {
+        Binding(get: { failureMessage != nil }, set: { if !$0 { failureMessage = nil } })
+    }
+
+    func submit() {
+        Task {
+            let result = await viewModel.submit()
+            isShowingConfirmation = false
+            switch result {
+            case .completed: onSubmit()
+            case .invalidPassword: break
+            case let .failed(message): failureMessage = message
+            }
+        }
     }
 }

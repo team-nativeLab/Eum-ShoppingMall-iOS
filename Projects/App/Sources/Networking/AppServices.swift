@@ -48,6 +48,34 @@ final class AppServices {
         }
     }
 
+    /// Withdraws the member, then clears the local session (the server already signed out every device).
+    func withdrawMe(password: String?, reason: String, reasonDetail: String?) async throws {
+        guard let api, let authSession else { throw APIClientError.missingBaseURL }
+        try await authSession.authorized { token in
+            try await api.member.withdraw(
+                password: password,
+                reason: String(reason.prefix(50)),
+                reasonDetail: reasonDetail.map { String($0.prefix(500)) },
+                accessToken: token
+            )
+        }
+        await AccountStore.shared.logout()
+    }
+
+    func myReviewableItems() async throws -> [APIReviewableItemResponse] {
+        guard let api, let authSession else { throw APIClientError.missingBaseURL }
+        return try await authSession.authorized { token in
+            try await api.reviews.reviewableItems(accessToken: token)
+        }
+    }
+
+    func createReview(productID: Int64, request: APIProductReviewCreateRequest) async throws {
+        guard let api, let authSession else { throw APIClientError.missingBaseURL }
+        _ = try await authSession.authorized { token in
+            try await api.reviews.createReview(productID: productID, body: request, accessToken: token)
+        }
+    }
+
     func changeMyPassword(currentPassword: String, newPassword: String) async throws {
         guard let api, let authSession else { throw APIClientError.missingBaseURL }
         try await authSession.authorized { token in

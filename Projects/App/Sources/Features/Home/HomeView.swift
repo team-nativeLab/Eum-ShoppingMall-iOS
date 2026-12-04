@@ -25,7 +25,7 @@ struct HomeView: View {
         VStack(spacing: 0) {
             switch viewModel.state {
             case .loading:
-                ProgressView()
+                EUMSkeletonHome()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             case let .content(content):
                 contentView(content)

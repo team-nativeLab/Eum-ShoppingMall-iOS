@@ -43,8 +43,7 @@ struct OrderHistoryView: View {
         VStack(spacing: 0) {
             topBar
             if viewModel.isLoading && viewModel.orders.isEmpty {
-                ProgressView("주문 내역을 불러오는 중")
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                EUMSkeletonList(rows: 4, showsThumbnail: true)
             } else if viewModel.orders.isEmpty {
                 emptyOrderHistory
             } else {

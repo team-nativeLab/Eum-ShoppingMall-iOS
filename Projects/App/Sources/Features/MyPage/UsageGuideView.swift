@@ -101,7 +101,7 @@ struct UsageGuideView: View {
                             .lineSpacing(4)
                             .fixedSize(horizontal: false, vertical: true)
 
-                        Text(UsageGuideDocument.body)
+                        Text(section.body)
                             .font(EUMTypography.bodyMedium)
                             .tracking(-0.075)
                             .foregroundStyle(EUMColor.text2SwiftUI)
@@ -112,8 +112,9 @@ struct UsageGuideView: View {
 
                     if section.includesSampleItems {
                         VStack(alignment: .leading, spacing: 8) {
-                            sampleItem("① \(UsageGuideDocument.itemBody)")
-                            sampleItem("② \(UsageGuideDocument.itemBody)")
+                            ForEach(section.items, id: \.self) { item in
+                                sampleItem(item)
+                            }
                         }
                     }
 

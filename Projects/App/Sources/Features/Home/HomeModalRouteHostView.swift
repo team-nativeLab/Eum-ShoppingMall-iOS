@@ -107,7 +107,8 @@ struct HomeModalRouteHostView: View {
                 activeOrderCount: activeWithdrawalOrderCount,
                 onRoute: onRoute,
                 onBack: onBack,
-                onHome: onHome
+                onHome: onHome,
+                onWithdrawn: onLogout
             )
         case let .addressEditor(address):
             AddressEditorRouteView(

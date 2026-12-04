@@ -10,14 +10,33 @@ struct ProductReviewRegistrationView: View {
     @State private var content = ""
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var isShowingCompletion = false
+    @State private var failureMessage: String?
+    @StateObject private var viewModel: ProductReviewRegistrationViewModel
     @FocusState private var isContentFocused: Bool
+
+    init(product: HomeProduct, onBack: @escaping () -> Void, onSearch: @escaping () -> Void) {
+        self.product = product
+        self.onBack = onBack
+        self.onSearch = onSearch
+        _viewModel = StateObject(wrappedValue: ProductReviewRegistrationViewModel(product: product))
+    }
+
+    private var isEligible: Bool {
+        if case .eligible = viewModel.eligibility { return true }
+        return false
+    }
+
+    private var optionLabel: String {
+        if case let .eligible(_, option) = viewModel.eligibility { return option }
+        return ""
+    }
 
     private var detail: ProductDetailContent {
         ProductDetailContent(product: product)
     }
 
     private var canSubmit: Bool {
-        rating > 0 && !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        isEligible && !viewModel.isSubmitting && rating > 0 && !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     var body: some View {
@@ -30,7 +49,9 @@ struct ProductReviewRegistrationView: View {
                     purchaseVerification
                     ratingSection
                     reviewContentSection
-                    photoSection
+                    if viewModel.usesSamples {
+                        photoSection
+                    }
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 16)
@@ -49,8 +70,14 @@ struct ProductReviewRegistrationView: View {
         .alert("리뷰가 등록되었습니다.", isPresented: $isShowingCompletion) {
             Button("확인", action: onBack)
         } message: {
-            Text("리뷰 등록 결과는 서비스 연결 후 저장됩니다.")
+            Text("소중한 리뷰 감사합니다.")
         }
+        .alert("안내", isPresented: Binding(get: { failureMessage != nil }, set: { if !$0 { failureMessage = nil } })) {
+            Button("확인", role: .cancel) {}
+        } message: {
+            Text(failureMessage ?? "")
+        }
+        .task { await viewModel.checkEligibility() }
     }
 
     private var topBar: some View {
@@ -95,7 +122,7 @@ struct ProductReviewRegistrationView: View {
                     .font(EUMTypography.labelMedium)
                     .foregroundStyle(EUMColor.text1SwiftUI)
                     .lineLimit(1)
-                Text("화이트 · 조절형")
+                Text(optionLabel)
                     .font(EUMTypography.captionRegular)
                     .foregroundStyle(EUMColor.text3SwiftUI)
             }
@@ -111,11 +138,12 @@ struct ProductReviewRegistrationView: View {
             Image(systemName: "person.crop.circle")
                 .font(.system(size: 24))
                 .foregroundStyle(EUMColor.text1SwiftUI)
-            Text("김*현")
+            Text(verificationText)
                 .font(EUMTypography.labelMedium)
                 .foregroundStyle(EUMColor.text1SwiftUI)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer()
-            Label("구매 인증", systemImage: "checkmark.seal")
+            Label(isEligible ? "구매 인증" : "구매 확인 필요", systemImage: isEligible ? "checkmark.seal" : "exclamationmark.circle")
                 .font(EUMTypography.captionMedium)
                 .foregroundStyle(EUMColor.text2SwiftUI)
                 .padding(.horizontal, 8)
@@ -125,6 +153,14 @@ struct ProductReviewRegistrationView: View {
         .padding(12)
         .background(EUMColor.backgroundSwiftUI, in: RoundedRectangle(cornerRadius: EUMRadius.large))
         .overlay(RoundedRectangle(cornerRadius: EUMRadius.large).stroke(EUMColor.lineSwiftUI, lineWidth: 1))
+    }
+
+    private var verificationText: String {
+        switch viewModel.eligibility {
+        case .checking: "구매 내역 확인 중"
+        case .eligible: viewModel.usesSamples ? "김*현" : (AccountStore.shared.profile?.name ?? "구매 회원")
+        case .notEligible: "배송 완료된 주문 상품만 리뷰를 쓸 수 있어요"
+        }
     }
 
     private var ratingSection: some View {
@@ -217,7 +253,13 @@ struct ProductReviewRegistrationView: View {
     private var bottomAction: some View {
         EUMButton(title: "리뷰 등록", kind: .primary, size: .large) {
             isContentFocused = false
-            isShowingCompletion = true
+            Task {
+                if let message = await viewModel.submit(rating: rating, content: content) {
+                    failureMessage = message
+                } else {
+                    isShowingCompletion = true
+                }
+            }
         }
         .accessibilityIdentifier("review-registration-submit")
         .disabled(!canSubmit)

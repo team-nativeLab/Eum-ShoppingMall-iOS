@@ -25,7 +25,7 @@ struct AnnouncementsView: View {
         Group {
             if announcements.isEmpty {
                 if isLoading {
-                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                    EUMSkeletonList(rows: 6)
                 } else {
                     VStack(spacing: 12) {
                         AnnouncementsEmptyView(onBack: onBack)

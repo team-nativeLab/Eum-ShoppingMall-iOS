@@ -34,7 +34,7 @@ struct HomeAccountTabView: View {
                 onAddressesTap: { onRoute(.accountCollection(.addresses)) },
                 onQuoteHistoryTap: { onRoute(.accountCollection(.quoteHistory)) },
                 onContactHistoryTap: { onRoute(.accountCollection(.contactHistory)) },
-                onReturnsHistoryTap: { onRoute(.returnHub) },
+                onReturnsHistoryTap: { onRoute(.returnEntry(.returnHub)) },
                 onAccountVerificationTap: { onRoute(.accountVerification) },
                 onSettingsTap: { onRoute(.settings) }
             )
@@ -157,21 +157,21 @@ struct HomeOrderRouteView: View {
             OrderHistoryView(
                 initialStatus: status,
                 onBack: onBack,
-                onCancelReturn: { onRoute(.returnHub) },
+                onCancelReturn: { onRoute(.returnEntry(.returnHub)) },
                 onBrowseProducts: onBrowseProducts,
                 onOrderDetail: { onRoute(.orderDetail($0)) },
                 onCancelOrder: { onRoute(.returnRequest($0)) },
                 onTrackDelivery: { onRoute(.deliveryTracking($0)) },
-                onReorder: { _ in onMessage("다시 담기는 장바구니 연결 후 이용할 수 있어요.") }
+                onReorder: { _ in onMessage("상품 상세에서 옵션을 선택해 다시 담아 주세요.") }
             )
         case let .orderDetail(order):
             OrderDetailView(
                 order: order,
                 onBack: onBack,
                 onTrackDelivery: { onRoute(.deliveryTracking(order)) },
-                onReturnExchange: { onRoute(.returnRequest(order)) },
-                onDocumentDownload: { onMessage("거래명세서는 주문 서비스 연동 후 다운로드할 수 있어요.") },
-                onReceipt: { onMessage("영수증은 주문 서비스 연동 후 확인할 수 있어요.") }
+                onReturnExchange: { onRoute(.returnEntry(.returnRequest(order))) },
+                onDocumentDownload: { onMessage("거래명세서는 1:1 문의로 요청해 주세요.") },
+                onReceipt: { onMessage("영수증은 결제 완료 시 받은 안내 메일에서 확인할 수 있어요.") }
             )
         case let .deliveryTracking(order):
             DeliveryTrackingView(order: order, onBack: onBack)
@@ -354,6 +354,7 @@ struct HomeWithdrawalRouteView: View {
     let onRoute: (HomeModalRoute) -> Void
     let onBack: () -> Void
     let onHome: () -> Void
+    var onWithdrawn: () -> Void = {}
 
     @ViewBuilder
     var body: some View {
@@ -376,7 +377,7 @@ struct HomeWithdrawalRouteView: View {
                 onSubmit: { onRoute(.accountWithdrawalComplete) }
             )
         case .accountWithdrawalComplete:
-            AccountWithdrawalCompleteView(onHome: onHome)
+            AccountWithdrawalCompleteView(onHome: { onWithdrawn(); onHome() })
         default:
             HomeRouteRecoveryView(onBack: onBack)
         }

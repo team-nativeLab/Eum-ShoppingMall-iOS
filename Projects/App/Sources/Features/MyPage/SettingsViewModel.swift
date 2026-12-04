@@ -22,7 +22,8 @@ final class SettingsViewModel: ObservableObject {
     private var toastDismissTask: Task<Void, Never>?
 
     let lastUpdatedDate = "0000.00.00"
-    let appVersion = "0.0.0 · 최신 버전"
+    /// 앱 번들의 표시 버전(Project.swift의 MARKETING_VERSION).
+    let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0"
 
     init() {
         if DebugLaunchState.matches("A-35t") {

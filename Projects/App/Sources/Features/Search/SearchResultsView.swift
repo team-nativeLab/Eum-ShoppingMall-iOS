@@ -25,6 +25,7 @@ final class SearchResultsViewModel: ObservableObject {
     @Published var priceFilter: PriceFilter = .all
     @Published private(set) var products: [HomeProduct]
     @Published private(set) var hasNoResults: Bool
+    @Published private(set) var isSearching = false
 
     /// Server search; nil for local sample runs (UI tests, previews, Figma capture).
     private let searchProducts: ((String) async throws -> [HomeProduct])?
@@ -61,7 +62,10 @@ final class SearchResultsViewModel: ObservableObject {
             return
         }
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, let results = try? await searchProducts(trimmed) else { return }
+        guard !trimmed.isEmpty else { return }
+        isSearching = true
+        defer { isSearching = false }
+        guard let results = try? await searchProducts(trimmed) else { return }
         products = results
         hasNoResults = results.isEmpty
     }
@@ -210,7 +214,14 @@ struct SearchResultsView: View {
 
     @ViewBuilder
     private var resultsBody: some View {
-        if viewModel.hasNoResults {
+        if viewModel.isSearching && viewModel.products.isEmpty {
+            ScrollView {
+                EUMSkeletonProductGrid(items: 6)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 16)
+            }
+            .scrollDisabled(true)
+        } else if viewModel.hasNoResults {
             SearchNoResultsView(
                 searchQuery: searchText,
                 onPopularSearches: onBackToSearch,

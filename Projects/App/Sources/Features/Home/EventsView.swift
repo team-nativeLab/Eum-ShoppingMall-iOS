@@ -101,7 +101,7 @@ struct EventsView: View {
 
             if items.isEmpty {
                 if isLoading {
-                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                    EUMSkeletonList(rows: 4, showsThumbnail: true)
                 } else {
                     ScrollView {
                         VStack(spacing: 12) {

@@ -13,7 +13,7 @@ struct AddressesView: View {
             topBar
             if viewModel.addresses.isEmpty {
                 if viewModel.isLoading {
-                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                    EUMSkeletonList(rows: 3)
                 } else {
                     ScrollView {
                         AccountEmptyState(
