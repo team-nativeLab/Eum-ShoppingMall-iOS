@@ -9,11 +9,7 @@ struct PrivacyConsentView: View {
             topBar
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    Text("시행일 \(TermsDocument.effectiveDate)")
-                        .font(EUMTypography.captionMedium)
-                        .foregroundStyle(EUMColor.text2SwiftUI)
-
-                    Text("회사는 회원가입과 서비스 제공을 위해 아래와 같이 개인정보를 수집·이용합니다. 내용이 들어갑니다.")
+                    Text("회사는 회원가입과 서비스 제공을 위해 아래와 같이 개인정보를 수집·이용합니다.")
                         .font(EUMTypography.bodyMedium)
                         .tracking(-0.075)
                         .foregroundStyle(EUMColor.text2SwiftUI)
@@ -21,9 +17,9 @@ struct PrivacyConsentView: View {
                         .fixedSize(horizontal: false, vertical: true)
 
                     VStack(spacing: 24) {
-                        detailCard(title: "수집 목적", value: "회원 식별, 주문·배송, 고객 상담 (내용이 들어갑니다.)")
-                        detailCard(title: "수집 항목", value: "000")
-                        detailCard(title: "보유·이용 기간", value: "000")
+                        detailCard(title: "수집 목적", value: "회원 식별, 주문·결제·배송, 견적·고객 상담, 공지 전달")
+                        detailCard(title: "수집 항목", value: "이름, 이메일, 비밀번호, 휴대폰 번호 (사업자 회원은 상호, 사업자등록번호 추가)")
+                        detailCard(title: "보유·이용 기간", value: "회원 탈퇴 시까지. 단, 관련 법령에 따라 보관이 필요한 주문·결제 기록은 정해진 기간 동안 보관합니다.")
                     }
 
                     Text("동의를 거부할 권리가 있으며, 거부하면 회원가입을 할 수 없습니다.")

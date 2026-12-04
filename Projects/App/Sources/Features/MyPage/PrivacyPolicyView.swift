@@ -7,10 +7,19 @@ struct PrivacyPolicyView: View {
         VStack(spacing: 0) {
             topBar
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    documentHeader
-                    contentsCard
-                    sections
+                Group {
+                    if CatalogRepository.usesLocalSamples {
+                        VStack(alignment: .leading, spacing: 24) {
+                            documentHeader
+                            contentsCard
+                            sections
+                        }
+                    } else {
+                        LegalDocumentContent(
+                            type: "privacy",
+                            unavailableMessage: "개인정보처리방침을 준비하고 있어요.\n잠시 후 다시 확인해 주세요."
+                        )
+                    }
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 24)

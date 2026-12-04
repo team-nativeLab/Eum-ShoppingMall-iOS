@@ -10,34 +10,45 @@ struct TermsAgreementModalView: View {
         VStack(spacing: 0) {
             topBar
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    Text("시행일 \(TermsDocument.effectiveDate)")
-                        .font(EUMTypography.captionMedium)
-                        .foregroundStyle(EUMColor.text2SwiftUI)
-
-                    VStack(alignment: .leading, spacing: 24) {
-                        Text(TermsDocument.chapters[0].title)
-                            .font(EUMTypography.heading3)
-                            .tracking(-0.27)
-                            .foregroundStyle(EUMColor.text1SwiftUI)
-                            .eumLineHeight(26, fontName: EUMFontName.bold, size: 18)
-                            .padding(.top, 8)
-
-                        ForEach(visibleArticles) { article in
-                            articleView(article)
-                        }
-                    }
+                if CatalogRepository.usesLocalSamples {
+                    sampleDocument
+                } else {
+                    LegalDocumentContent(type: "terms", unavailableMessage: "이용약관을 준비하고 있어요.\n잠시 후 다시 확인해 주세요.")
+                        .padding(.horizontal, 20)
+                        .padding(.top, 24)
+                        .padding(.bottom, 32)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 20)
-                .padding(.top, 24)
-                .padding(.bottom, 32)
             }
             .scrollIndicators(.hidden)
             bottomAction
         }
         .background(EUMColor.backgroundSubtleSwiftUI.ignoresSafeArea())
         .accessibilityAddTraits(.isModal)
+    }
+
+    private var sampleDocument: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            Text("시행일 \(TermsDocument.effectiveDate)")
+                .font(EUMTypography.captionMedium)
+                .foregroundStyle(EUMColor.text2SwiftUI)
+
+            VStack(alignment: .leading, spacing: 24) {
+                Text(TermsDocument.chapters[0].title)
+                    .font(EUMTypography.heading3)
+                    .tracking(-0.27)
+                    .foregroundStyle(EUMColor.text1SwiftUI)
+                    .eumLineHeight(26, fontName: EUMFontName.bold, size: 18)
+                    .padding(.top, 8)
+
+                ForEach(visibleArticles) { article in
+                    articleView(article)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 20)
+        .padding(.top, 24)
+        .padding(.bottom, 32)
     }
 
     private var topBar: some View {
