@@ -50,11 +50,12 @@ struct MemberAPI {
         )
     }
 
-    func withdraw(password: String, accessToken: String) async throws {
+    /// DELETE /api/v1/me — 회원 탈퇴. 소셜 전용 계정은 password를 비운다. reason ≤ 50자, reasonDetail ≤ 500자.
+    func withdraw(password: String?, reason: String?, reasonDetail: String?, accessToken: String) async throws {
         let request = try APIRequest<APIEmptyPayload>.json(
             path: "api/v1/me",
             method: .delete,
-            body: APIAccountWithdrawalRequest(password: password),
+            body: APIAccountWithdrawalRequest(password: password, reason: reason, reasonDetail: reasonDetail),
             accessToken: accessToken
         )
         _ = try await client.send(request)
@@ -89,5 +90,7 @@ struct APIPasswordChangeRequest: Encodable {
 }
 
 struct APIAccountWithdrawalRequest: Encodable {
-    let password: String
+    let password: String?
+    let reason: String?
+    let reasonDetail: String?
 }

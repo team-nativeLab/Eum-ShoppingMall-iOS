@@ -354,6 +354,7 @@ struct HomeWithdrawalRouteView: View {
     let onRoute: (HomeModalRoute) -> Void
     let onBack: () -> Void
     let onHome: () -> Void
+    var onWithdrawn: () -> Void = {}
 
     @ViewBuilder
     var body: some View {
@@ -376,7 +377,7 @@ struct HomeWithdrawalRouteView: View {
                 onSubmit: { onRoute(.accountWithdrawalComplete) }
             )
         case .accountWithdrawalComplete:
-            AccountWithdrawalCompleteView(onHome: onHome)
+            AccountWithdrawalCompleteView(onHome: { onWithdrawn(); onHome() })
         default:
             HomeRouteRecoveryView(onBack: onBack)
         }
