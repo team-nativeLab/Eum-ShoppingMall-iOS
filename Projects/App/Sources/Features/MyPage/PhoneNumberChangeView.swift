@@ -106,7 +106,7 @@ struct PhoneNumberChangeView: View {
             HStack(alignment: .bottom, spacing: 8) {
                 VStack(alignment: .leading, spacing: 8) {
                     fieldLabel("새 휴대폰 번호")
-                    TextField("휴대폰 번호", text: phoneNumberBinding)
+                    TextField("휴대폰 번호", text: phoneNumberBinding, prompt: Text("휴대폰 번호").foregroundColor(EUMColor.text3SwiftUI))
                         .keyboardType(.phonePad)
                         .font(EUMTypography.bodyMedium)
                         .tracking(-0.075)

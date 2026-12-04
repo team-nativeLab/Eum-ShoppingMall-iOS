@@ -106,7 +106,7 @@ struct EmailLookupView: View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 8) {
                 fieldLabel("이름")
-                TextField("이름", text: nameBinding)
+                TextField("이름", text: nameBinding, prompt: Text("이름").foregroundColor(EUMColor.text3SwiftUI))
                     .font(EUMTypography.bodyMedium)
                     .tracking(-0.075)
                     .foregroundStyle(EUMColor.text1SwiftUI)
@@ -125,7 +125,7 @@ struct EmailLookupView: View {
             HStack(alignment: .bottom, spacing: 8) {
                 VStack(alignment: .leading, spacing: 8) {
                     fieldLabel("휴대폰 번호")
-                    TextField("휴대폰 번호", text: phoneNumberBinding)
+                    TextField("휴대폰 번호", text: phoneNumberBinding, prompt: Text("휴대폰 번호").foregroundColor(EUMColor.text3SwiftUI))
                         .keyboardType(.phonePad)
                         .font(EUMTypography.bodyMedium)
                         .tracking(-0.075)

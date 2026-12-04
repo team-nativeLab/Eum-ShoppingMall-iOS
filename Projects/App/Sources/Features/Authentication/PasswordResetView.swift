@@ -1,10 +1,17 @@
 import SwiftUI
 
 struct PasswordResetView: View {
-    @StateObject private var viewModel = PasswordResetViewModel()
+    @StateObject private var viewModel: PasswordResetViewModel
+    @State private var failureMessage: String?
 
     let onBack: () -> Void
     let onContinue: () -> Void
+
+    init(email: String = "", code: String = "", onBack: @escaping () -> Void, onContinue: @escaping () -> Void) {
+        _viewModel = StateObject(wrappedValue: PasswordResetViewModel(email: email, code: code))
+        self.onBack = onBack
+        self.onContinue = onContinue
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -23,6 +30,25 @@ struct PasswordResetView: View {
         .background(EUMColor.backgroundSubtleSwiftUI.ignoresSafeArea())
         .safeAreaInset(edge: .bottom, spacing: 0) {
             bottomAction
+        }
+        .alert("안내", isPresented: failureBinding) {
+            Button("확인", role: .cancel) {}
+        } message: {
+            Text(failureMessage ?? "")
+        }
+    }
+
+    private var failureBinding: Binding<Bool> {
+        Binding(get: { failureMessage != nil }, set: { if !$0 { failureMessage = nil } })
+    }
+
+    private func submit() {
+        Task {
+            if let message = await viewModel.submit() {
+                failureMessage = message
+            } else {
+                onContinue()
+            }
         }
     }
 
@@ -154,7 +180,7 @@ struct PasswordResetView: View {
     private var bottomAction: some View {
         VStack(spacing: 0) {
             Rectangle().fill(EUMColor.lineSwiftUI).frame(height: 1)
-            EUMButton(title: "변경하기", size: .large, action: onContinue)
+            EUMButton(title: viewModel.isSubmitting ? "변경 중" : "변경하기", size: .large, action: submit)
                 .disabled(!viewModel.canSubmit)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 12)

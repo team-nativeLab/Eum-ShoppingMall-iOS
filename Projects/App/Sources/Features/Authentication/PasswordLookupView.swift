@@ -4,7 +4,7 @@ struct PasswordLookupView: View {
     @StateObject private var viewModel = PasswordLookupViewModel()
 
     let onBack: () -> Void
-    let onContinue: () -> Void
+    let onContinue: (_ email: String, _ code: String) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -25,6 +25,15 @@ struct PasswordLookupView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             bottomAction
         }
+        .alert("안내", isPresented: messageBinding) {
+            Button("확인", role: .cancel) {}
+        } message: {
+            Text(viewModel.message ?? "")
+        }
+    }
+
+    private var messageBinding: Binding<Bool> {
+        Binding(get: { viewModel.message != nil }, set: { if !$0 { viewModel.message = nil } })
     }
 
     private var topBar: some View {
@@ -76,13 +85,13 @@ struct PasswordLookupView: View {
 
     private var introduction: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("이메일과 휴대폰 번호를\n입력해 주세요")
+            Text(viewModel.usesSamples ? "이메일과 휴대폰 번호를\n입력해 주세요" : "가입한 이메일로\n인증번호를 받아 주세요")
                 .font(EUMTypography.heading2)
                 .tracking(-0.44)
                 .foregroundStyle(EUMColor.text1SwiftUI)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            Text("본인 확인 후 새 비밀번호를 설정할 수 있습니다.")
+            Text(viewModel.usesSamples ? "본인 확인 후 새 비밀번호를 설정할 수 있습니다." : "인증번호를 입력하면 새 비밀번호를 설정할 수 있습니다.")
                 .font(EUMTypography.bodySmall)
                 .tracking(-0.07)
                 .foregroundStyle(EUMColor.text2SwiftUI)
@@ -94,7 +103,7 @@ struct PasswordLookupView: View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 8) {
                 fieldLabel("이메일")
-                TextField("이메일", text: emailBinding)
+                TextField("이메일", text: emailBinding, prompt: Text("가입한 이메일").foregroundColor(EUMColor.text3SwiftUI))
                     .keyboardType(.emailAddress)
                     .textContentType(.emailAddress)
                     .textInputAutocapitalization(.never)
@@ -108,7 +117,48 @@ struct PasswordLookupView: View {
                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(EUMColor.lineControlSwiftUI, lineWidth: 1))
                     .accessibilityLabel("이메일")
             }
-            phoneVerification
+            if viewModel.usesSamples {
+                phoneVerification
+            } else {
+                emailCodeVerification
+            }
+        }
+    }
+
+    private var emailCodeVerification: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            EUMButton(
+                title: viewModel.isSending ? "보내는 중" : (viewModel.isCodeSent ? "인증번호 다시 받기" : "인증번호 받기"),
+                kind: .secondary,
+                size: .medium
+            ) {
+                Task { await viewModel.requestCode() }
+            }
+            .disabled(!viewModel.isEmailValid || viewModel.isSending)
+            if viewModel.isCodeSent {
+                VStack(alignment: .leading, spacing: 8) {
+                    fieldLabel("인증번호")
+                    TextField(
+                        "인증번호 6자리",
+                        text: Binding(get: { viewModel.verificationCode }, set: viewModel.updateVerificationCode),
+                        prompt: Text("인증번호 6자리").foregroundColor(EUMColor.text3SwiftUI)
+                    )
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .textContentType(.oneTimeCode)
+                    .font(EUMTypography.bodyMedium)
+                    .tracking(-0.075)
+                    .foregroundStyle(EUMColor.text1SwiftUI)
+                    .padding(.horizontal, 14)
+                    .frame(height: 48)
+                    .background(EUMColor.backgroundSwiftUI, in: RoundedRectangle(cornerRadius: 8))
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(EUMColor.lineControlSwiftUI, lineWidth: 1))
+                    .accessibilityLabel("인증번호")
+                    Text("메일로 받은 영문·숫자 6자리를 입력해 주세요.")
+                        .font(EUMTypography.captionRegular)
+                        .foregroundStyle(EUMColor.text3SwiftUI)
+                }
+            }
         }
     }
 
@@ -169,7 +219,9 @@ struct PasswordLookupView: View {
         VStack(spacing: 0) {
             Rectangle().fill(EUMColor.lineSwiftUI).frame(height: 1)
             EUMButton(title: "다음", size: .large) {
-                onContinue()
+                if let lookup = viewModel.continueLookup() {
+                    onContinue(lookup.email, lookup.code)
+                }
             }
             .disabled(!viewModel.canContinue)
             .padding(.horizontal, 20)

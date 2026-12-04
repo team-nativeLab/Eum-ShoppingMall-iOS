@@ -14,6 +14,7 @@ struct AuthenticationFlowView: View {
 
     @State private var screen = Self.initialScreen
     @State private var passwordLookupOrigin = Screen.login
+    @State private var passwordReset = (email: "", code: "")
     @State private var presentedMessage: String?
     let onClose: () -> Void
     var onLoginSuccess: (() -> Void)?
@@ -78,10 +79,15 @@ struct AuthenticationFlowView: View {
             case .passwordLookup:
                 PasswordLookupView(
                     onBack: { screen = passwordLookupOrigin },
-                    onContinue: { screen = .passwordReset }
+                    onContinue: { email, code in
+                        passwordReset = (email, code)
+                        screen = .passwordReset
+                    }
                 )
             case .passwordReset:
                 PasswordResetView(
+                    email: passwordReset.email,
+                    code: passwordReset.code,
                     onBack: { screen = .passwordLookup },
                     onContinue: { screen = .passwordResetComplete }
                 )

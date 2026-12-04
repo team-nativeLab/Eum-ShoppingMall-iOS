@@ -151,7 +151,10 @@ struct LoginView: View {
         VStack(alignment: .leading, spacing: 32) {
             brandSection
             loginForm
-            alternateActions
+            // 간편로그인은 서버 연동 전까지 실제 실행에서 숨긴다(디자인 확인용 샘플 실행에서만 표시).
+            if CatalogRepository.usesLocalSamples {
+                alternateActions
+            }
         }
         .padding(.horizontal, EUMSpacing.homeContentInset)
         .padding(.top, 24)
