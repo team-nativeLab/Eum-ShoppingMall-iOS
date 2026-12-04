@@ -83,6 +83,19 @@ final class CheckoutSession: ObservableObject {
 
     var paymentTotal: Int { itemTotal + shippingFee }
 
+    /// The order the live run just placed, for 주문 상세 (`GET /orders/{orderNo}` reloads the rest).
+    func completedOrderHistoryItem(paymentMethod: CheckoutPaymentMethod) -> OrderHistoryItem? {
+        guard isLive, let completed = completedOrder, !completed.orderNumber.isEmpty else { return nil }
+        return OrderHistoryItem(
+            id: completed.orderNumber,
+            status: paymentMethod == .virtualAccount ? .awaitingPayment : .paymentComplete,
+            orderDate: "",
+            orderNumber: completed.orderNumber,
+            productName: orderSummaryTitle,
+            priceAndQuantity: completed.paymentAmount
+        )
+    }
+
     var orderSummaryTitle: String {
         guard let first = lines.first else { return "주문 상품" }
         return lines.count > 1 ? "\(first.title) 외 \(lines.count - 1)건" : first.title

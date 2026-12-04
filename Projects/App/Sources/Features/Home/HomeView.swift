@@ -12,9 +12,8 @@ struct HomeView: View {
     @State private var isShowingDrawer = false
     @State private var isGuestAccount = false
     @State private var presentedMessage: String?
-    /// Debug-screen routes open the blocked screen directly, so start from the sample count;
-    /// real runs overwrite it from the server before any withdrawal route opens.
-    @State private var activeWithdrawalOrderCount = OrderHistoryItem.samples.filter { $0.status != .delivered }.count
+    /// Debug-screen routes open the blocked screen directly; real runs overwrite it from the server.
+    @State private var activeWithdrawalOrderCount = AccountWithdrawalEntry.sampleActiveOrderCount
     @State private var companyIntroductionReturnsToDrawer = false
     @State private var hasAppliedDebugScreen = false
 
@@ -240,19 +239,12 @@ struct HomeView: View {
         navigation.push(.product(product))
     }
 
-    /// Asks `GET /api/v1/me/withdrawal-check` which withdrawal screen to open.
-    /// UI-test and debug-screen runs keep the sample orders so Figma captures stay stable.
     private func showWithdrawalEntry() {
-        guard !CatalogRepository.usesLocalSamples else {
-            activeWithdrawalOrderCount = OrderHistoryItem.samples.filter { $0.status != .delivered }.count
-            openRoute(activeWithdrawalOrderCount > 0 ? .accountWithdrawalBlocked : .accountWithdrawalNotice)
-            return
-        }
         Task {
             do {
-                let check = try await AppServices.shared.myWithdrawalCheck()
-                activeWithdrawalOrderCount = check.activeOrderCount
-                openRoute(check.withdrawable ? .accountWithdrawalNotice : .accountWithdrawalBlocked)
+                let entry = try await AccountWithdrawalEntry.resolve()
+                activeWithdrawalOrderCount = entry.activeOrderCount
+                openRoute(entry.route)
             } catch {
                 presentedMessage = (error as? LocalizedError)?.errorDescription
                     ?? "탈퇴 가능 여부를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요."
@@ -311,21 +303,8 @@ private extension HomeView {
                 onClose: returnHome,
                 onContinueShopping: returnHome,
                 onOrderDetails: {
-                    let session = CheckoutSession.shared
-                    if session.isLive, let completed = session.completedOrder, !completed.orderNumber.isEmpty {
-                        // Order detail reloads everything from `GET /orders/{orderNo}`.
-                        openRoute(.orderDetail(OrderHistoryItem(
-                            id: completed.orderNumber,
-                            status: paymentMethod == .virtualAccount ? .awaitingPayment : .paymentComplete,
-                            orderDate: "",
-                            orderNumber: completed.orderNumber,
-                            productName: session.orderSummaryTitle,
-                            priceAndQuantity: completed.paymentAmount
-                        )))
-                    } else {
-                        let index = paymentMethod == .virtualAccount ? 0 : 1
-                        openRoute(.orderDetail(OrderHistoryItem.samples[index]))
-                    }
+                    openRoute(.orderDetail(CheckoutSession.shared.completedOrderHistoryItem(paymentMethod: paymentMethod)
+                        ?? OrderHistoryItem.samples[paymentMethod == .virtualAccount ? 0 : 1]))
                 }
             )
         }
@@ -415,14 +394,5 @@ private extension HomeView {
             return
         }
         openRoute(.accountCollection(.contactHistory))
-    }
-}
-
-private extension View {
-    func navigationLayer(isActive: Bool) -> some View {
-        frame(maxWidth: .infinity, maxHeight: .infinity)
-            .opacity(isActive ? 1 : 0)
-            .allowsHitTesting(isActive)
-            .accessibilityHidden(!isActive)
     }
 }

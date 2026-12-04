@@ -46,7 +46,7 @@ struct QuoteInquiryRecord: Identifiable, Equatable {
     let productSummary: String
     let showsDocument: Bool
     /// What the member submitted (`GET /api/v1/quotes`); nil for Figma sample records.
-    var submitted: QuoteSubmittedDetails? = nil
+    var submitted: QuoteSubmittedDetails?
 }
 
 struct QuoteSubmittedDetails: Equatable {
