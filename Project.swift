@@ -18,6 +18,8 @@ let project = Project(
                 "TOSS_CLIENT_KEY": "$(TOSS_CLIENT_KEY)",
                 "CFBundleDisplayName": "안전맛집",
                 "CFBundleName": "안전맛집",
+                "CFBundleShortVersionString": "$(MARKETING_VERSION)",
+                "CFBundleVersion": "$(CURRENT_PROJECT_VERSION)",
                 "UIApplicationSceneManifest": [
                     "UIApplicationSupportsMultipleScenes": false,
                     "UISceneConfigurations": [
@@ -33,6 +35,9 @@ let project = Project(
             settings: .settings(base: [
                 "CODE_SIGNING_ALLOWED": "NO",
                 "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
+                // 앱스토어 표시 버전과 빌드 번호. 업로드할 때마다 빌드 번호를 올린다.
+                "MARKETING_VERSION": "1.0.0",
+                "CURRENT_PROJECT_VERSION": "1",
                 "EUM_API_BASE_URL": "https://eum.https.gsmsv.site",
                 // Toss Payments client key (test_ck_… / live_ck_…). It must pair with the server's secret key.
                 "TOSS_CLIENT_KEY": ""

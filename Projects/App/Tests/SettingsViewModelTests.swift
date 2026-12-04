@@ -13,7 +13,7 @@ final class SettingsViewModelTests: XCTestCase {
         XCTAssertTrue(viewModel.marketingEmailEnabled)
         XCTAssertFalse(viewModel.nightMarketingEnabled)
         XCTAssertEqual(viewModel.lastUpdatedDate, "0000.00.00")
-        XCTAssertEqual(viewModel.appVersion, "0.0.0 · 최신 버전")
+        XCTAssertEqual(viewModel.appVersion, "1.0.0")
     }
 
     func testSettingsChoicesCanBeChangedIndependently() {
