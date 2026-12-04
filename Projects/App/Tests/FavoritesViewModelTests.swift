@@ -4,7 +4,7 @@ import XCTest
 @MainActor
 final class FavoritesViewModelTests: XCTestCase {
     func testMockFavoritesMatchVisibleFigmaProductStates() {
-        let viewModel = FavoritesViewModel()
+        let viewModel = FavoritesViewModel(products: FavoritesViewModel.samples)
 
         XCTAssertEqual(viewModel.products.count, 6)
         XCTAssertEqual(viewModel.products.filter(\.isPriceHidden).count, 2)
@@ -18,7 +18,7 @@ final class FavoritesViewModelTests: XCTestCase {
     }
 
     func testRemovingFavoriteUpdatesCountAndSelection() {
-        let viewModel = FavoritesViewModel()
+        let viewModel = FavoritesViewModel(products: FavoritesViewModel.samples)
         viewModel.toggleEditing()
         viewModel.toggleSelection(productID: "favorite-1")
 
@@ -29,7 +29,7 @@ final class FavoritesViewModelTests: XCTestCase {
     }
 
     func testRemovingSelectedProductsExitsEditMode() {
-        let viewModel = FavoritesViewModel()
+        let viewModel = FavoritesViewModel(products: FavoritesViewModel.samples)
         viewModel.toggleEditing()
         viewModel.toggleSelection(productID: "favorite-2")
 
@@ -40,7 +40,7 @@ final class FavoritesViewModelTests: XCTestCase {
     }
 
     func testPriceSortKeepsQuoteProductsAfterPricedItems() {
-        let viewModel = FavoritesViewModel()
+        let viewModel = FavoritesViewModel(products: FavoritesViewModel.samples)
 
         viewModel.sortOption = .priceAscending
         XCTAssertFalse(viewModel.sortedProducts.first?.isPriceHidden ?? true)

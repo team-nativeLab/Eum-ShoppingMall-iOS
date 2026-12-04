@@ -4,7 +4,7 @@ import XCTest
 @MainActor
 final class RecentlyViewedViewModelTests: XCTestCase {
     func testMockHistoryMatchesDatesAndCardStates() {
-        let viewModel = RecentlyViewedViewModel()
+        let viewModel = RecentlyViewedViewModel(groups: RecentlyViewedViewModel.samples)
 
         XCTAssertEqual(viewModel.groups.count, 2)
         XCTAssertNotEqual(viewModel.groups[0].id, viewModel.groups[1].id)
@@ -21,7 +21,7 @@ final class RecentlyViewedViewModelTests: XCTestCase {
     }
 
     func testRemovingLastProductRemovesItsDateGroup() {
-        let viewModel = RecentlyViewedViewModel()
+        let viewModel = RecentlyViewedViewModel(groups: RecentlyViewedViewModel.samples)
 
         viewModel.remove(productID: "recent-5")
         viewModel.remove(productID: "recent-6")
@@ -31,7 +31,7 @@ final class RecentlyViewedViewModelTests: XCTestCase {
     }
 
     func testRemoveAllClearsHistory() {
-        let viewModel = RecentlyViewedViewModel()
+        let viewModel = RecentlyViewedViewModel(groups: RecentlyViewedViewModel.samples)
 
         viewModel.removeAll()
 

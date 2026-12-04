@@ -56,6 +56,12 @@ struct AccountEmptyState: View {
 
 /// Fixture selection is limited to debug builds; production always uses the normal data source.
 enum AccountSampleData {
+    /// Sample cards appear only in UI-test and debug-screen runs; real runs start empty until the server has these APIs.
+    @MainActor
+    static var showsSamples: Bool {
+        CatalogRepository.usesLocalSamples && !isEmpty
+    }
+
     static var isEmpty: Bool {
         #if DEBUG
         ProcessInfo.processInfo.arguments.contains("-ui-test-empty-account") || DebugLaunchState.matches("A-16e", "A-20e")

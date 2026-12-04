@@ -62,7 +62,7 @@ final class PointsViewModel: ObservableObject {
     ]
 
     init(history: [PointsHistoryItem]? = nil) {
-        self.history = history ?? (AccountSampleData.isEmpty ? [] : Self.samples)
+        self.history = history ?? (AccountSampleData.showsSamples ? Self.samples : [])
     }
 
     var filteredHistory: [PointsHistoryItem] {

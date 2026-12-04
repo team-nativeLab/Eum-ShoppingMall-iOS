@@ -93,7 +93,7 @@ final class ReturnHistoryViewModel: ObservableObject {
     @Published private(set) var items: [ReturnHistoryItem]
 
     init(items: [ReturnHistoryItem]? = nil) {
-        self.items = items ?? (AccountSampleData.isEmpty ? [] : ReturnHistoryItem.samples)
+        self.items = items ?? (AccountSampleData.showsSamples ? ReturnHistoryItem.samples : [])
         applyDebugState()
     }
 

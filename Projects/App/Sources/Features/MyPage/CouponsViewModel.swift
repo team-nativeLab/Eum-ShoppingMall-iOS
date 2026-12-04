@@ -48,7 +48,7 @@ final class CouponsViewModel: ObservableObject {
     @Published private(set) var completedCoupons: [Coupon] = []
 
     init(availableCoupons: [Coupon]? = nil) {
-        self.availableCoupons = availableCoupons ?? (AccountSampleData.isEmpty ? [] : Self.samples)
+        self.availableCoupons = availableCoupons ?? (AccountSampleData.showsSamples ? Self.samples : [])
     }
 
     var couponsForSelectedTab: [Coupon] {
