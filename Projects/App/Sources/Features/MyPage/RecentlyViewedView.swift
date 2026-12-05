@@ -103,6 +103,7 @@ struct RecentlyViewedView: View {
             price: product.price,
             layout: .grid,
             imageName: product.imageName,
+            imageURL: product.imageURL,
             isSoldOut: product.isSoldOut,
             isPriceHidden: product.isPriceHidden,
             hiddenPriceBadgeTitle: "견적 상품",

@@ -68,7 +68,7 @@ extension HomeProduct {
             id: summary.id.map(String.init) ?? UUID().uuidString,
             title: summary.name ?? "",
             price: priceVisible ? summary.price.map(Self.wonText) : nil,
-            imageName: "ProductPlaceholder",
+            imageName: nil,
             isFavorite: false,
             isSoldOut: summary.soldOut,
             isPriceHidden: !priceVisible
@@ -76,6 +76,7 @@ extension HomeProduct {
         priceAmount = summary.price.map { Int($0) }
         brand = summary.brand
         rating = summary.rating
+        imageURL = EUMImageURL.resolve(summary.imageUrl)
         reviewCount = summary.reviewCount
         if priceVisible, let list = summary.listPrice, let price = summary.price, list > price, list > 0 {
             originalPrice = Self.wonText(list)

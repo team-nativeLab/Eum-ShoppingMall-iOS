@@ -227,6 +227,7 @@ private extension BrandDetailView {
                         price: entry.product.price,
                         layout: .grid,
                         imageName: entry.product.imageName,
+                        imageURL: entry.product.imageURL,
                         isSoldOut: entry.product.isSoldOut,
                         isPriceHidden: entry.product.isPriceHidden,
                         isFavorite: viewModel.isFavorite(entry.product),

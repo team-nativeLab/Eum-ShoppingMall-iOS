@@ -336,6 +336,7 @@ struct SearchResultsView: View {
                     price: product.price,
                     layout: .grid,
                     imageName: product.imageName,
+                    imageURL: product.imageURL,
                     isSoldOut: product.isSoldOut,
                     isPriceHidden: product.isPriceHidden,
                     rating: product.rating,

@@ -22,6 +22,8 @@ struct HomeProduct: Identifiable {
     var reviewCount: Int?
     var originalPrice: String?
     var discountPercentage: Int?
+    /// Server product photo (absolute https). Nil shows the placeholder.
+    var imageURL: URL?
 }
 
 enum ProductShippingType: String, CaseIterable, Identifiable {

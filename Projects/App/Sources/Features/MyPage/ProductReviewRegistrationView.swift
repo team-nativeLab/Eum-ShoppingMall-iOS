@@ -100,17 +100,19 @@ struct ProductReviewRegistrationView: View {
 
     private var productCard: some View {
         HStack(spacing: 12) {
-            Image(product.imageName ?? "ProductPlaceholder")
-                .resizable()
-                .scaledToFit()
+            EUMRemoteImage(url: product.imageURL) {
+                Image(product.imageName ?? "ProductPlaceholder")
+                    .resizable()
+                    .scaledToFit()
+                    .background {
+                        LinearGradient(
+                            colors: [EUMColor.imagePlaceholderTopSwiftUI, EUMColor.imagePlaceholderBottomSwiftUI],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    }
+            }
                 .frame(width: 64, height: 64)
-                .background {
-                    LinearGradient(
-                        colors: [EUMColor.imagePlaceholderTopSwiftUI, EUMColor.imagePlaceholderBottomSwiftUI],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                }
                 .clipShape(RoundedRectangle(cornerRadius: EUMRadius.medium))
                 .accessibilityHidden(true)
 
