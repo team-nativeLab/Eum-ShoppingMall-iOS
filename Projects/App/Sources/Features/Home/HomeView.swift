@@ -38,12 +38,10 @@ struct HomeView: View {
         .overlay {
             AppDrawerView(
                 isPresented: $isShowingDrawer,
+                isGuest: isGuestAccount,
                 onDismiss: { withAnimation(.easeOut(duration: 0.2)) { isShowingDrawer = false } },
-                onMyInfo: {
-                    isShowingDrawer = false
-                    isGuestAccount = false
-                    selectTab(.account)
-                },
+                onLogin: { isShowingDrawer = false; openRoute(.authentication) },
+                onMyInfo: { isShowingDrawer = false; selectTab(.account) },
                 onDestination: { destination in
                     isShowingDrawer = false
                     if destination == "맞춤 제작·견적 문의" {

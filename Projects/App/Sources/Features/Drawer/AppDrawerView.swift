@@ -28,11 +28,14 @@ struct AppDrawerView: View {
 
     /// Signed-in member name from `GET /api/v1/me`; the Figma placeholder stays for sample runs.
     private var memberName: String {
-        account.displayName.map { "\($0)님" } ?? viewModel.memberName
+        account.displayName.map { "\($0)님" } ?? (CatalogRepository.usesLocalSamples ? viewModel.memberName : "회원님")
     }
 
     @Binding var isPresented: Bool
+    /// 비로그인이면 회원 카드 대신 로그인 버튼을 보여 주고 로그아웃을 숨긴다.
+    var isGuest = false
     let onDismiss: () -> Void
+    var onLogin: () -> Void = {}
     let onMyInfo: () -> Void
     let onDestination: (String) -> Void
     let onSettings: () -> Void
@@ -101,34 +104,65 @@ struct AppDrawerView: View {
                         .foregroundStyle(EUMColor.text2SwiftUI)
                 }
 
-                Button(action: onMyInfo) {
-                    HStack {
-                        Text(memberName)
-                            .font(EUMTypography.labelLarge)
-                            .tracking(-0.16)
-                            .foregroundStyle(EUMColor.text1SwiftUI)
-                        Spacer(minLength: 8)
-                        HStack(spacing: 2) {
-                            Text("내 정보")
-                                .font(EUMTypography.captionMedium)
-                                .foregroundStyle(EUMColor.text2SwiftUI)
-                            Image("MyPageChevron")
-                                .resizable()
-                                .scaledToFit()
-                                .frame(width: 14, height: 14)
-                        }
-                    }
-                    .padding(16)
-                    .frame(height: 56)
-                    .eumCardBackground()
-                    .contentShape(RoundedRectangle(cornerRadius: EUMRadius.large))
+                if isGuest {
+                    loginCard
+                } else {
+                    memberCard
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(memberName) 내 정보")
             }
             .padding(.top, 8)
             .padding(.horizontal, EUMSpacing.homeContentInset)
         }
+    }
+
+    private var loginCard: some View {
+        Button(action: onLogin) {
+            HStack {
+                Text("로그인")
+                    .font(EUMTypography.labelLarge)
+                    .tracking(-0.16)
+                    .foregroundStyle(EUMColor.text1SwiftUI)
+                Spacer(minLength: 8)
+                Image("MyPageChevron")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 14, height: 14)
+            }
+            .padding(16)
+            .frame(height: 56)
+            .eumCardBackground()
+            .contentShape(RoundedRectangle(cornerRadius: EUMRadius.large))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("로그인")
+        .accessibilityIdentifier("drawer-login")
+    }
+
+    private var memberCard: some View {
+        Button(action: onMyInfo) {
+            HStack {
+                Text(memberName)
+                    .font(EUMTypography.labelLarge)
+                    .tracking(-0.16)
+                    .foregroundStyle(EUMColor.text1SwiftUI)
+                Spacer(minLength: 8)
+                HStack(spacing: 2) {
+                    Text("내 정보")
+                        .font(EUMTypography.captionMedium)
+                        .foregroundStyle(EUMColor.text2SwiftUI)
+                    Image("MyPageChevron")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 14, height: 14)
+                }
+            }
+            .padding(16)
+            .frame(height: 56)
+            .eumCardBackground()
+            .contentShape(RoundedRectangle(cornerRadius: EUMRadius.large))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(memberName) 내 정보")
     }
 
     private var destinationsGroup: some View {
@@ -161,7 +195,9 @@ struct AppDrawerView: View {
     private var footer: some View {
         HStack(spacing: 8) {
             footerButton(title: "설정", icon: "MyPageSettings", action: onSettings)
-            footerButton(title: "로그아웃", icon: "DrawerLogout", action: onLogout)
+            if !isGuest {
+                footerButton(title: "로그아웃", icon: "DrawerLogout", action: onLogout)
+            }
         }
         .padding(.horizontal, 12)
         .frame(maxWidth: .infinity)

@@ -23,22 +23,56 @@ final class CheckoutCompleteViewModel: ObservableObject {
     let accountHolder: String
     let depositDeadline: String
 
-    /// `completed` comes from the confirmed server order; sample runs fall back to the Figma placeholders.
+    /// `completed` comes from the confirmed server order. Sample runs fall back to the Figma placeholders;
+    /// real runs show "정보 없음" instead, so a missing server value never looks like a real order.
     init(
         paymentMethod: CheckoutPaymentMethod = .creditCard,
         completed: CheckoutCompletedOrder? = nil,
-        virtualAccount: CheckoutVirtualAccount? = nil
+        virtualAccount: CheckoutVirtualAccount? = nil,
+        isLive: Bool = false
     ) {
-        order = completed ?? CheckoutCompletedOrder(
-            orderNumber: CheckoutCompletedOrder.mock.orderNumber,
-            paymentAmount: CheckoutCompletedOrder.mock.paymentAmount,
-            paymentMethod: paymentMethod,
-            shippingAddress: CheckoutCompletedOrder.mock.shippingAddress
-        )
-        bankName = virtualAccount?.bankName ?? "00은행"
-        accountNumber = virtualAccount?.accountNumber ?? "000-000000-00000"
-        accountHolder = virtualAccount?.accountHolder ?? "예금주명"
-        depositDeadline = virtualAccount?.dueDate ?? "0000.00.00 00:00까지"
+        let missing = Self.missingValue
+        if isLive {
+            order = CheckoutCompletedOrder(
+                orderNumber: completed?.orderNumber ?? "",
+                paymentAmount: Self.value(completed?.paymentAmount, or: "주문 시 확인"),
+                paymentMethod: completed?.paymentMethod ?? paymentMethod,
+                shippingAddress: Self.value(completed?.shippingAddress, or: missing)
+            )
+            bankName = Self.value(virtualAccount?.bankName, or: missing)
+            accountNumber = Self.value(virtualAccount?.accountNumber, or: missing)
+            accountHolder = Self.value(virtualAccount?.accountHolder, or: missing)
+            depositDeadline = Self.value(virtualAccount?.dueDate, or: missing)
+            hasAccountNumber = !(virtualAccount?.accountNumber ?? "").isEmpty
+        } else {
+            order = completed ?? CheckoutCompletedOrder(
+                orderNumber: CheckoutCompletedOrder.mock.orderNumber,
+                paymentAmount: CheckoutCompletedOrder.mock.paymentAmount,
+                paymentMethod: paymentMethod,
+                shippingAddress: CheckoutCompletedOrder.mock.shippingAddress
+            )
+            bankName = virtualAccount?.bankName ?? "00은행"
+            accountNumber = virtualAccount?.accountNumber ?? "000-000000-00000"
+            accountHolder = virtualAccount?.accountHolder ?? "예금주명"
+            depositDeadline = virtualAccount?.dueDate ?? "0000.00.00 00:00까지"
+            hasAccountNumber = true
+        }
+    }
+
+    static let missingValue = "정보 없음"
+
+    let hasAccountNumber: Bool
+
+    /// The order can be opened only when the server gave its number.
+    var canShowOrderDetails: Bool { !order.orderNumber.isEmpty }
+
+    var orderNumberText: String {
+        order.orderNumber.isEmpty ? "주문번호를 확인할 수 없어요" : "주문번호 \(order.orderNumber)"
+    }
+
+    private static func value(_ text: String?, or fallback: String) -> String {
+        guard let text, !text.trimmingCharacters(in: .whitespaces).isEmpty else { return fallback }
+        return text
     }
 }
 
@@ -60,7 +94,8 @@ struct CheckoutCompleteView: View {
         _viewModel = StateObject(wrappedValue: CheckoutCompleteViewModel(
             paymentMethod: paymentMethod,
             completed: session.isLive ? session.completedOrder : nil,
-            virtualAccount: session.isLive ? session.virtualAccount : nil
+            virtualAccount: session.isLive ? session.virtualAccount : nil,
+            isLive: session.isLive
         ))
         self.onClose = onClose
         self.onContinueShopping = onContinueShopping
@@ -142,7 +177,7 @@ struct CheckoutCompleteView: View {
                         .foregroundStyle(EUMColor.text1SwiftUI)
                         .accessibilityAddTraits(.isHeader)
 
-                    Text("주문번호 \(viewModel.order.orderNumber)")
+                    Text(viewModel.orderNumberText)
                         .font(EUMTypography.bodyMedium)
                         .tracking(-0.075)
                         .foregroundStyle(EUMColor.text2SwiftUI)
@@ -179,6 +214,7 @@ struct CheckoutCompleteView: View {
                     didCopyAccountNumber = true
                 }
                 .fixedSize()
+                .disabled(!viewModel.hasAccountNumber)
             }
             virtualSummaryRow(title: "예금주", value: viewModel.accountHolder)
             virtualSummaryRow(title: "입금 금액", value: viewModel.order.paymentAmount, emphasized: true)
@@ -290,6 +326,7 @@ struct CheckoutCompleteView: View {
         VStack(spacing: 8) {
             EUMButton(title: "쇼핑 계속하기", kind: .secondary, size: .large, action: onContinueShopping)
             EUMButton(title: "주문 상세 보기", size: .large, action: onOrderDetails)
+                .disabled(!viewModel.canShowOrderDetails)
         }
         .padding(.horizontal, EUMSpacing.homeContentInset)
         .padding(.top, 12)
