@@ -333,6 +333,7 @@ struct ProductDetailRelatedSection: View {
                             title: product.title,
                             price: product.price,
                             layout: .carousel,
+                            imageURL: product.imageURL,
                             isPriceHidden: product.isPriceHidden,
                             rating: product.rating,
                             reviewCount: product.reviewCount,

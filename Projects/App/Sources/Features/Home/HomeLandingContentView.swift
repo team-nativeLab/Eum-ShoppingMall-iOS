@@ -110,6 +110,7 @@ struct HomeLandingContentView: View {
             price: product.price,
             layout: layout,
             imageName: product.imageName,
+            imageURL: product.imageURL,
             isSoldOut: product.isSoldOut,
             isPriceHidden: product.isPriceHidden,
             rating: product.rating,

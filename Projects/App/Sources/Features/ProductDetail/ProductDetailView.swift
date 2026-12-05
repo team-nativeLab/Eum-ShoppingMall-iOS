@@ -27,6 +27,7 @@ final class ProductDetailViewModel: ObservableObject {
     @Published private(set) var productOptions: [ProductOptionChoice] = []
     @Published var cartErrorMessage: String?
     @Published private(set) var isAddingToCart = false
+    @Published private(set) var imageURL: URL?
 
     init(isFavorite: Bool) {
         self.isFavorite = isFavorite
@@ -36,6 +37,8 @@ final class ProductDetailViewModel: ObservableObject {
         guard !CatalogRepository.usesLocalSamples, let productID = Int64(productID) else { return }
         do {
             let product = try await AppServices.shared.catalogProduct(id: productID)
+            imageURL = (product.images ?? []).lazy.compactMap { EUMImageURL.resolve($0.url) }.first
+                ?? EUMImageURL.resolve(product.imageUrl)
             productOptions = (product.skus ?? []).compactMap { sku in
                 guard let id = sku.id, let name = sku.optionName, !name.isEmpty else { return nil }
                 return ProductOptionChoice(skuID: id, name: name, price: sku.price, isSoldOut: sku.soldOut)
@@ -247,7 +250,7 @@ struct ProductDetailView: View {
 
     private var gallery: some View {
         ZStack(alignment: .bottomTrailing) {
-            ProductDetailImagePlaceholder()
+            EUMRemoteImage(url: viewModel.imageURL ?? product.imageURL) { ProductDetailImagePlaceholder() }
                 .frame(maxWidth: .infinity)
                 .frame(height: 350)
                 .clipped()

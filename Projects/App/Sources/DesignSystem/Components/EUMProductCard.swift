@@ -13,6 +13,7 @@ struct EUMProductCard: View {
     let price: String?
     var layout: Layout = .grid
     var imageName: String?
+    var imageURL: URL?
     var isSoldOut = false
     var isPriceHidden = false
     var rating: Double?
@@ -134,8 +135,12 @@ struct EUMProductCard: View {
         .accessibilityElement(children: .contain)
     }
 
-    @ViewBuilder
     private var productImage: some View {
+        EUMRemoteImage(url: imageURL) { localImage }
+    }
+
+    @ViewBuilder
+    private var localImage: some View {
         if let imageName {
             Image(imageName)
                 .resizable()
