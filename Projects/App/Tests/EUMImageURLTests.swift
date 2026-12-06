@@ -22,4 +22,13 @@ final class EUMImageURLTests: XCTestCase {
         XCTAssertNil(EUMImageURL.resolve("  "))
         XCTAssertNil(EUMImageURL.resolve("http://cdn.example.com/p.png"))
     }
+
+    func testLocalUploadPathUsesAPIHost() {
+        let base = URL(string: "https://api.example.com/")
+        XCTAssertEqual(
+            EUMImageURL.resolve("/files/abc-123.jpg", apiBaseURL: base)?.absoluteString,
+            "https://api.example.com/files/abc-123.jpg"
+        )
+        XCTAssertNil(EUMImageURL.resolve("/files/abc-123.jpg", apiBaseURL: nil))
+    }
 }

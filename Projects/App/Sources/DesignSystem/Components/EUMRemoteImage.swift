@@ -1,11 +1,18 @@
 import SwiftUI
 
 /// Turns a server image path into a loadable URL.
-/// Only absolute https URLs (or scheme-relative `//host/...`) are used; relative paths such as
-/// `/assets/web/...` point at web-only static files the app cannot reach, so they fall back to the placeholder.
+/// - Absolute https URLs (S3/CDN uploads) and scheme-relative `//host/...` are used as-is.
+/// - `/files/...` is the server's local upload storage, served by the API host, so it is joined to the API base URL.
+/// - Other relative paths such as `/assets/web/...` are web-only static files the app cannot reach → placeholder.
 enum EUMImageURL {
-    static func resolve(_ raw: String?) -> URL? {
+    private static let defaultAPIBaseURL = try? APIConfiguration().baseURL
+
+    static func resolve(_ raw: String?, apiBaseURL: URL? = defaultAPIBaseURL) -> URL? {
         guard let raw = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else { return nil }
+        if raw.hasPrefix("/files/") {
+            guard let apiBaseURL else { return nil }
+            return URL(string: apiBaseURL.absoluteString.replacingOccurrences(of: "/+$", with: "", options: .regularExpression) + raw)
+        }
         let absolute = raw.hasPrefix("//") ? "https:" + raw : raw
         guard let url = URL(string: absolute), url.scheme?.lowercased() == "https", url.host?.isEmpty == false else {
             return nil
