@@ -10,6 +10,9 @@ struct ProductShippingPolicy: Equatable {
         exchangeAndReturnPeriod: "수령 후 0일 이내 신청",
         returnShippingFee: "편도 ₩0"
     )
+
+    /// Real runs before the shipping policy loads.
+    static let pending = ProductShippingPolicy(delivery: "-", exchangeAndReturnPeriod: "-", returnShippingFee: "-")
 }
 
 struct ProductDetailSections: View {
@@ -39,6 +42,13 @@ struct ProductDetailSections: View {
         }
     }
 
+    private var usesSamples: Bool { CatalogRepository.usesLocalSamples }
+
+    /// Sample runs keep the Figma copy; real runs show the server description, or hide the toggle when there is none.
+    private var expandedText: String? {
+        usesSamples ? "안전한 작업을 위한 제품 상세 정보를 확인할 수 있습니다." : detail.longDescription
+    }
+
     private var productInformation: some View {
         VStack(alignment: .leading, spacing: 12) {
             sectionTitle("제품 정보")
@@ -53,25 +63,30 @@ struct ProductDetailSections: View {
                 }
             }
 
-            ProductDetailImagePlaceholder()
-                .frame(maxWidth: .infinity)
-                .frame(height: 240)
-                .clipped()
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+            if usesSamples || detail.detailImageURL != nil {
+                EUMRemoteImage(url: detail.detailImageURL) { ProductDetailImagePlaceholder() }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 240)
+                    .clipped()
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+            }
 
-            if isDetailExpanded {
-                Text("안전한 작업을 위한 제품 상세 정보를 확인할 수 있습니다.")
+            if isDetailExpanded, let expandedText {
+                Text(expandedText)
                     .font(EUMTypography.bodySmall)
                     .foregroundStyle(EUMColor.text2SwiftUI)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, minHeight: 80, alignment: .topLeading)
             }
 
-            EUMButton(
-                title: isDetailExpanded ? "상세 정보 접기" : "상세 정보 더 보기",
-                kind: .secondary,
-                size: .medium
-            ) {
-                isDetailExpanded.toggle()
+            if expandedText != nil {
+                EUMButton(
+                    title: isDetailExpanded ? "상세 정보 접기" : "상세 정보 더 보기",
+                    kind: .secondary,
+                    size: .medium
+                ) {
+                    isDetailExpanded.toggle()
+                }
             }
         }
         .padding(.horizontal, 20)
@@ -186,18 +201,27 @@ struct ProductDetailSections: View {
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("타이틀: - \(review.title)")
-                    .font(EUMTypography.labelExtraSmall)
-                    .foregroundStyle(EUMColor.text2SwiftUI)
+                // Sample runs keep the Figma "타이틀: -" label; real runs show the purchased option only when there is one.
+                if usesSamples {
+                    Text("타이틀: - \(review.title)")
+                        .font(EUMTypography.labelExtraSmall)
+                        .foregroundStyle(EUMColor.text2SwiftUI)
+                } else if !review.title.isEmpty {
+                    Text(review.title)
+                        .font(EUMTypography.labelExtraSmall)
+                        .foregroundStyle(EUMColor.text2SwiftUI)
+                }
                 Text(review.content)
                     .font(EUMTypography.bodySmall)
                     .foregroundStyle(EUMColor.text1SwiftUI)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            HStack(spacing: 8) {
-                reviewImagePlaceholder
-                reviewImagePlaceholder
+            if usesSamples {
+                HStack(spacing: 8) {
+                    reviewImagePlaceholder
+                    reviewImagePlaceholder
+                }
             }
         }
         .padding(12)
@@ -269,96 +293,6 @@ struct ProductDetailSections: View {
             .tracking(-0.16)
             .foregroundStyle(EUMColor.text1SwiftUI)
             .accessibilityAddTraits(.isHeader)
-    }
-}
-
-struct ProductDetailRelatedSection: View {
-    @State private var favoriteProductIDs = Set<String>()
-
-    let onProductTap: (HomeProduct) -> Void
-
-    private let products = [
-        HomeProduct(
-            id: "related-boots",
-            title: "경량 안전화 4인치",
-            price: "₩54,000",
-            imageName: nil,
-            isFavorite: false,
-            isSoldOut: false,
-            isPriceHidden: false,
-            priceAmount: 54_000,
-            brand: "브랜드 B",
-            rating: 4.7,
-            reviewCount: 6
-        ),
-        HomeProduct(
-            id: "related-harness",
-            title: "전신 안전벨트",
-            price: nil,
-            imageName: nil,
-            isFavorite: false,
-            isSoldOut: false,
-            isPriceHidden: true,
-            brand: "브랜드 C",
-            rating: 0,
-            reviewCount: 0
-        ),
-        HomeProduct(
-            id: "related-gloves",
-            title: "코팅 장갑 10켤레",
-            price: "₩12,000",
-            imageName: nil,
-            isFavorite: false,
-            isSoldOut: false,
-            isPriceHidden: false,
-            priceAmount: 12_000,
-            brand: "브랜드 A",
-            rating: 4.5,
-            reviewCount: 3
-        )
-    ]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("함께 보면 좋은 제품")
-                .font(EUMTypography.labelLarge)
-                .tracking(-0.16)
-                .foregroundStyle(EUMColor.text1SwiftUI)
-                .padding(.horizontal, 20)
-
-            ScrollView(.horizontal) {
-                HStack(alignment: .top, spacing: 12) {
-                    ForEach(products) { product in
-                        EUMProductCard(
-                            title: product.title,
-                            price: product.price,
-                            layout: .carousel,
-                            imageURL: product.imageURL,
-                            isPriceHidden: product.isPriceHidden,
-                            rating: product.rating,
-                            reviewCount: product.reviewCount,
-                            isFavorite: favoriteProductIDs.contains(product.id),
-                            onFavoriteTap: { toggleFavorite(productID: product.id) },
-                            onTap: { onProductTap(product) },
-                            favoriteAccessibilityIdentifier: "related-favorite-\(product.id)"
-                        )
-                    }
-                }
-                .padding(.horizontal, 20)
-            }
-            .scrollIndicators(.hidden)
-        }
-        .padding(.top, 8)
-        .padding(.bottom, 24)
-        .id("related")
-    }
-
-    private func toggleFavorite(productID: String) {
-        if favoriteProductIDs.contains(productID) {
-            favoriteProductIDs.remove(productID)
-        } else {
-            favoriteProductIDs.insert(productID)
-        }
     }
 }
 

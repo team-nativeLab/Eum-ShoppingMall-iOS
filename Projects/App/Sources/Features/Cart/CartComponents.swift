@@ -79,16 +79,18 @@ struct CartItemRow: View {
     }
 
     private var thumbnail: some View {
-        ZStack {
-            LinearGradient(
-                colors: [EUMColor.imagePlaceholderTopSwiftUI, EUMColor.imagePlaceholderBottomSwiftUI],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            Image("ProductPlaceholder")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 32, height: 32)
+        EUMRemoteImage(url: item.imageURL) {
+            ZStack {
+                LinearGradient(
+                    colors: [EUMColor.imagePlaceholderTopSwiftUI, EUMColor.imagePlaceholderBottomSwiftUI],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                Image("ProductPlaceholder")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 32, height: 32)
+            }
         }
         .frame(width: 80, height: 80)
         .clipShape(RoundedRectangle(cornerRadius: EUMRadius.medium))

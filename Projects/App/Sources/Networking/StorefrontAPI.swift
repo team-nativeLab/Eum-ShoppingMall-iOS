@@ -56,6 +56,8 @@ struct APIAppConfigResponse: Decodable {
 struct APIShippingPolicyResponse: Decodable {
     let shippingFee: Int64
     let freeShippingThreshold: Int64?
+    let returnShippingFee: Int64?
+    let exchangeShippingFee: Int64?
     let updatedAt: String?
 }
 

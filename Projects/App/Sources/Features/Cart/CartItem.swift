@@ -10,6 +10,8 @@ struct CartItem: Identifiable, Equatable {
     var isQuoteProduct = false
     var price: Int?
     var originalPrice: Int?
+    /// Server product photo; nil shows the placeholder.
+    var imageURL: URL?
 
     static let mockItems = [
         CartItem(

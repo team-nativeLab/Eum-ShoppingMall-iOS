@@ -47,13 +47,17 @@ final class CheckoutPaymentViewModel: ObservableObject {
         initialReceiptOption: CheckoutReceiptOption = .cashReceipt,
         startsWithDirectTaxInvoiceInput: Bool = false,
         initialPaymentMethod: CheckoutPaymentMethod = .creditCard,
-        initialCashReceiptPurpose: CashReceiptPurpose = .incomeDeduction
+        initialCashReceiptPurpose: CashReceiptPurpose = .incomeDeduction,
+        usesSamples: Bool? = nil
     ) {
         selectedReceiptOption = initialReceiptOption
         isEnteringTaxInvoiceInfo = startsWithDirectTaxInvoiceInput
         selectedPaymentMethod = initialPaymentMethod
         cashReceiptPurpose = initialCashReceiptPurpose
-        cashReceiptIdentifier = initialCashReceiptPurpose == .incomeDeduction ? "010-0000-0000" : "000-00-00000"
+        // Sample runs keep the Figma example number; real runs start empty so no fake number is submitted.
+        let usesSamples = usesSamples ?? CatalogRepository.usesLocalSamples
+        cashReceiptIdentifier = !usesSamples ? ""
+            : initialCashReceiptPurpose == .incomeDeduction ? "010-0000-0000" : "000-00-00000"
     }
 
     var canPay: Bool {

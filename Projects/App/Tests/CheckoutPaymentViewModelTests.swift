@@ -50,7 +50,7 @@ final class CheckoutPaymentViewModelTests: XCTestCase {
     }
 
     func testCashReceiptRequiresValidIdentifierAndSupportsBothPurposes() {
-        let viewModel = CheckoutPaymentViewModel(initialReceiptOption: .cashReceipt)
+        let viewModel = CheckoutPaymentViewModel(initialReceiptOption: .cashReceipt, usesSamples: true)
         XCTAssertEqual(viewModel.cashReceiptPurpose, .incomeDeduction)
         XCTAssertEqual(viewModel.cashReceiptIdentifier, "010-0000-0000")
 
@@ -71,7 +71,8 @@ final class CheckoutPaymentViewModelTests: XCTestCase {
     func testExpenseEvidencePreviewMatchesFigmaSelectionAndIdentifier() {
         let viewModel = CheckoutPaymentViewModel(
             initialPaymentMethod: .bankTransfer,
-            initialCashReceiptPurpose: .expenseEvidence
+            initialCashReceiptPurpose: .expenseEvidence,
+            usesSamples: true
         )
 
         XCTAssertEqual(viewModel.selectedPaymentMethod, .bankTransfer)
@@ -81,12 +82,18 @@ final class CheckoutPaymentViewModelTests: XCTestCase {
     }
 
     func testAgreementControlsPaymentAvailability() {
-        let viewModel = CheckoutPaymentViewModel()
+        let viewModel = CheckoutPaymentViewModel(usesSamples: true)
 
         viewModel.toggleOrderAgreement()
         XCTAssertTrue(viewModel.canPay)
 
         viewModel.toggleOrderAgreement()
         XCTAssertFalse(viewModel.canPay)
+    }
+
+    func testLiveRunStartsWithEmptyCashReceiptIdentifier() {
+        let viewModel = CheckoutPaymentViewModel(initialReceiptOption: .cashReceipt, usesSamples: false)
+        XCTAssertEqual(viewModel.cashReceiptIdentifier, "")
+        XCTAssertFalse(viewModel.isCashReceiptInfoValid)
     }
 }

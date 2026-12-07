@@ -181,7 +181,8 @@ final class CartViewModel: ObservableObject {
                 quantity: item.quantity,
                 isSelected: item.selected,
                 isQuoteProduct: !item.priceVisible,
-                price: item.price.map(Int.init)
+                price: item.price.map(Int.init),
+                imageURL: EUMImageURL.resolve(item.imageUrl)
             )
         }
     }

@@ -4,7 +4,10 @@ struct ProductShippingPolicyView: View {
     let product: HomeProduct
     let onBack: () -> Void
 
-    private var detail: ProductDetailContent { ProductDetailContent(product: product) }
+    /// Server-backed policy for real runs; nil until loaded.
+    @State private var loaded: ProductDetailContent?
+
+    private var detail: ProductDetailContent { loaded ?? ProductDetailContent(product: product) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -38,9 +41,11 @@ struct ProductShippingPolicyView: View {
                     .padding(.horizontal, 16)
                     .eumCardBackground()
 
-                    ReturnRequestNotice(
-                        message: "표시된 수치와 조건은 현재 상품 상세의 샘플 문구입니다. 실제 상품별 배송·교환 정책은 운영 정보 연동 전까지 확정 정보로 사용할 수 없습니다."
-                    )
+                    if CatalogRepository.usesLocalSamples {
+                        ReturnRequestNotice(
+                            message: "표시된 수치와 조건은 현재 상품 상세의 샘플 문구입니다. 실제 상품별 배송·교환 정책은 운영 정보 연동 전까지 확정 정보로 사용할 수 없습니다."
+                        )
+                    }
                 }
                 .padding(20)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -48,6 +53,17 @@ struct ProductShippingPolicyView: View {
             .scrollIndicators(.hidden)
         }
         .background(EUMColor.backgroundSubtleSwiftUI.ignoresSafeArea())
+        .task { await load() }
+    }
+
+    private func load() async {
+        guard !CatalogRepository.usesLocalSamples, let productID = Int64(product.id) else { return }
+        async let shipping = try? AppServices.shared.shippingPolicy()
+        guard let server = try? await AppServices.shared.catalogProduct(id: productID) else {
+            loaded = ProductDetailContent(product: product, shipping: await shipping)
+            return
+        }
+        loaded = ProductDetailContent(product: product, server: server, shipping: await shipping)
     }
 
     private func policyRow(title: String, value: String) -> some View {

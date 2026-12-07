@@ -73,9 +73,9 @@ final class ReviewReadinessViewModelTests: XCTestCase {
     }
 
     func testReviewSortMapsToServerParameters() {
-        XCTAssertEqual(ProductReviewsViewModel.serverSort("최신순"), "createdAt,desc")
-        XCTAssertEqual(ProductReviewsViewModel.serverSort("평점 높은순"), "rating,desc")
-        XCTAssertEqual(ProductReviewsViewModel.serverSort("평점 낮은순"), "rating,asc")
+        XCTAssertEqual(ProductReviewsViewModel.serverSort("최신순"), "latest")
+        XCTAssertEqual(ProductReviewsViewModel.serverSort("평점 높은순"), "rating_high")
+        XCTAssertEqual(ProductReviewsViewModel.serverSort("평점 낮은순"), "rating_low")
     }
 
     func testServerReviewMapsToCard() {
