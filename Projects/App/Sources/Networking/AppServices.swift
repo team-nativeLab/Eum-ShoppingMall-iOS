@@ -32,6 +32,22 @@ final class AppServices {
         return try await api.catalog.product(id: id)
     }
 
+    func shippingPolicy() async throws -> APIShippingPolicyResponse {
+        guard let api else { throw APIClientError.missingBaseURL }
+        return try await api.storefront.shippingPolicy()
+    }
+
+    func relatedProducts(productID: Int64) async throws -> [APIProductSummary] {
+        guard let api else { throw APIClientError.missingBaseURL }
+        return try await api.discovery.relatedProducts(productID: productID, limit: 10)
+    }
+
+    /// Latest reviews for the product detail preview.
+    func latestReviews(productID: Int64, size: Int) async throws -> [APIProductReviewResponse] {
+        guard let api else { throw APIClientError.missingBaseURL }
+        return try await api.reviews.reviews(productID: productID, sort: "latest", size: size).content
+    }
+
     func updateMyProfile(name: String, phone: String?) async throws -> APIMemberProfile {
         guard let api, let authSession else { throw APIClientError.missingBaseURL }
         let profile = try await authSession.authorized { token in

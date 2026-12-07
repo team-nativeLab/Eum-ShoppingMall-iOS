@@ -27,18 +27,28 @@ final class ProductDetailViewModel: ObservableObject {
     @Published private(set) var productOptions: [ProductOptionChoice] = []
     @Published var cartErrorMessage: String?
     @Published private(set) var isAddingToCart = false
-    @Published private(set) var imageURL: URL?
+    @Published private(set) var imageURLs: [URL] = []
+    /// Server-backed detail (real runs); nil until loaded.
+    @Published private(set) var content: ProductDetailContent?
+    @Published private(set) var relatedProducts: [HomeProduct] = []
 
     init(isFavorite: Bool) {
         self.isFavorite = isFavorite
     }
 
-    func loadProductOptions(productID: String) async {
-        guard !CatalogRepository.usesLocalSamples, let productID = Int64(productID) else { return }
+    /// Loads the product detail, its options, and the store shipping policy for real runs.
+    func load(product card: HomeProduct) async {
+        guard !CatalogRepository.usesLocalSamples, let productID = Int64(card.id) else { return }
         do {
+            async let shipping = try? AppServices.shared.shippingPolicy()
+            async let related = try? AppServices.shared.relatedProducts(productID: productID)
+            async let reviews = try? AppServices.shared.latestReviews(productID: productID, size: 2)
             let product = try await AppServices.shared.catalogProduct(id: productID)
-            imageURL = (product.images ?? []).lazy.compactMap { EUMImageURL.resolve($0.url) }.first
-                ?? EUMImageURL.resolve(product.imageUrl)
+            imageURLs = ProductDetailContent.imageURLs(product)
+            var loaded = ProductDetailContent(product: card, server: product, shipping: await shipping)
+            loaded.reviews = (await reviews ?? []).map(ProductDetailReview.init(server:))
+            content = loaded
+            relatedProducts = (await related ?? []).map(HomeProduct.init(summary:))
             productOptions = (product.skus ?? []).compactMap { sku in
                 guard let id = sku.id, let name = sku.optionName, !name.isEmpty else { return nil }
                 return ProductOptionChoice(skuID: id, name: name, price: sku.price, isSoldOut: sku.soldOut)
@@ -77,7 +87,7 @@ struct ProductDetailView: View {
     @StateObject private var viewModel: ProductDetailViewModel
 
     let product: HomeProduct
-    private let detail: ProductDetailContent
+    private let placeholderDetail: ProductDetailContent
     let onBack: () -> Void
     let onQuoteTap: () -> Void
     let onOpenCart: () -> Void
@@ -99,7 +109,7 @@ struct ProductDetailView: View {
         onShippingDetails: @escaping () -> Void
     ) {
         self.product = product
-        detail = ProductDetailContent(product: product)
+        placeholderDetail = ProductDetailContent(product: product)
         self.onBack = onBack
         self.onQuoteTap = onQuoteTap
         self.onOpenCart = onOpenCart
@@ -110,6 +120,8 @@ struct ProductDetailView: View {
         self.onShippingDetails = onShippingDetails
         _viewModel = StateObject(wrappedValue: ProductDetailViewModel(isFavorite: product.isFavorite))
     }
+
+    private var detail: ProductDetailContent { viewModel.content ?? placeholderDetail }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -153,7 +165,7 @@ struct ProductDetailView: View {
         } message: {
             Text(viewModel.cartErrorMessage ?? "")
         }
-        .task { await viewModel.loadProductOptions(productID: product.id) }
+        .task { await viewModel.load(product: product) }
         .overlay {
             if viewModel.isOptionsPresented {
                 ZStack(alignment: .bottom) {
@@ -249,26 +261,10 @@ struct ProductDetailView: View {
     }
 
     private var gallery: some View {
-        ZStack(alignment: .bottomTrailing) {
-            EUMRemoteImage(url: viewModel.imageURL ?? product.imageURL) { ProductDetailImagePlaceholder() }
-                .frame(maxWidth: .infinity)
-                .frame(height: 350)
-                .clipped()
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-
-            Text("1 / 5")
-                .font(EUMTypography.captionMedium)
-                .foregroundStyle(EUMColor.inverseSwiftUI)
-                .padding(.horizontal, 10)
-                .frame(height: 24)
-                .background(EUMColor.text1SwiftUI.opacity(0.48), in: Capsule())
-                .padding(16)
-        }
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
-        .frame(height: 358, alignment: .top)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("상품 이미지, 5장 중 1장")
+        ProductDetailGallery(
+            urls: viewModel.imageURLs.isEmpty ? [product.imageURL].compactMap { $0 } : viewModel.imageURLs,
+            showsSampleCounter: CatalogRepository.usesLocalSamples
+        )
     }
 
     private func detailTabs(onSelect: @escaping (ProductDetailViewModel.Tab) -> Void) -> some View {
@@ -312,7 +308,7 @@ struct ProductDetailView: View {
     }
 
     private var relatedSection: some View {
-        ProductDetailRelatedSection(onProductTap: onRelatedProductTap)
+        ProductDetailRelatedSection(liveProducts: viewModel.relatedProducts, onProductTap: onRelatedProductTap)
     }
 
     private var buyBar: some View {

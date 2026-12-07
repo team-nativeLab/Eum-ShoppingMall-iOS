@@ -57,9 +57,9 @@ final class ProductReviewsViewModel: ObservableObject {
 
     static func serverSort(_ title: String) -> String {
         switch title {
-        case "평점 높은순": "rating,desc"
-        case "평점 낮은순": "rating,asc"
-        default: "createdAt,desc"
+        case "평점 높은순": "rating_high"
+        case "평점 낮은순": "rating_low"
+        default: "latest"
         }
     }
 

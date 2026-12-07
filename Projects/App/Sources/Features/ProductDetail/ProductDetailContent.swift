@@ -4,7 +4,7 @@ struct ProductDetailSpecification: Identifiable {
     let label: String
     let value: String
 
-    var id: String { label }
+    var id: String { label + "|" + value }
 }
 
 struct ProductDetailReview: Identifiable {
@@ -14,22 +14,28 @@ struct ProductDetailReview: Identifiable {
     let title: String
     let content: String
 
-    var id: String { author + date }
+    var id: String { author + date + content }
 }
 
 struct ProductDetailContent {
-    let brand: String
-    let title: String
-    let description: String
-    let rating: Double?
-    let reviewCount: Int
-    let originalPrice: String?
-    let discountPercentage: Int?
-    let certification: String
-    let specifications: [ProductDetailSpecification]
-    let shippingPolicy: ProductShippingPolicy
-    let reviews: [ProductDetailReview]
+    var brand: String
+    var title: String
+    var description: String
+    var rating: Double?
+    var reviewCount: Int
+    var originalPrice: String?
+    var discountPercentage: Int?
+    var certification: String
+    var specifications: [ProductDetailSpecification]
+    var shippingPolicy: ProductShippingPolicy
+    var reviews: [ProductDetailReview]
 
+    /// Full product description shown under "상세 정보 더 보기" (real runs).
+    var longDescription: String?
+    /// Second gallery image used as the in-page detail picture (real runs).
+    var detailImageURL: URL?
+
+    @MainActor
     init(product: HomeProduct) {
         if product.id.contains("helmet") || product.title.localizedCaseInsensitiveContains("안전모") {
             brand = "세이프가드"
@@ -83,6 +89,23 @@ struct ProductDetailContent {
             shippingPolicy = .sample
             reviews = []
         }
+        if !CatalogRepository.usesLocalSamples { clearSampleCopy(product) }
+    }
+
+    /// Real runs never show Figma copy (even for products whose name matches the helmet sample);
+    /// they start from the card values and fill in from the server (`ProductDetailContent(product:server:shipping:)`).
+    private mutating func clearSampleCopy(_ product: HomeProduct) {
+        brand = product.brand ?? ""
+        title = product.title
+        description = ""
+        rating = product.rating
+        reviewCount = product.reviewCount ?? 0
+        originalPrice = product.originalPrice
+        discountPercentage = product.discountPercentage
+        certification = "-"
+        specifications = []
+        shippingPolicy = .pending
+        reviews = []
     }
 }
 
@@ -189,12 +212,14 @@ struct ProductDetailSummaryView: View {
                     }
                 }
 
-                Text(detail.description)
-                    .font(EUMTypography.bodyMedium)
-                    .tracking(-0.075)
-                    .lineSpacing(0)
-                    .foregroundStyle(EUMColor.text2SwiftUI)
-                    .fixedSize(horizontal: false, vertical: true)
+                if !detail.description.isEmpty {
+                    Text(detail.description)
+                        .font(EUMTypography.bodyMedium)
+                        .tracking(-0.075)
+                        .lineSpacing(0)
+                        .foregroundStyle(EUMColor.text2SwiftUI)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
 
             VStack(alignment: .leading, spacing: 8) {
