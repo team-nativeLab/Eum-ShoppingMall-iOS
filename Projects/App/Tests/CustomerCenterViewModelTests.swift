@@ -17,4 +17,17 @@ final class CustomerCenterViewModelTests: XCTestCase {
             "결제 완료 후 평균 2~3일(영업일 기준) 이내 출고됩니다. 맞춤 제작 상품은 별도 안내드립니다."
         )
     }
+
+    func testContactStoreUsesServerValuesAndSkipsBlanks() {
+        let store = CustomerCenterContactStore()
+        store.apply(phone: " ", tel: "02-1234-5678", hours: "평일 09:00 – 18:00")
+        XCTAssertEqual(store.phoneNumber, "02-1234-5678")
+        XCTAssertEqual(store.operatingHours, "평일 09:00 – 18:00")
+        XCTAssertEqual(CustomerCenterContactStore.callURL(for: store.phoneNumber)?.absoluteString, "tel:0212345678")
+
+        store.apply(phone: "", tel: nil, hours: "")
+        XCTAssertNil(store.phoneNumber)
+        XCTAssertNil(store.operatingHours)
+        XCTAssertNil(CustomerCenterContactStore.callURL(for: store.phoneNumber))
+    }
 }

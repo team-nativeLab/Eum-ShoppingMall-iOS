@@ -37,6 +37,11 @@ final class AppServices {
         return try await api.storefront.shippingPolicy()
     }
 
+    func companyInfo() async throws -> APICompanyInfo {
+        guard let api else { throw APIClientError.missingBaseURL }
+        return try await api.discovery.company()
+    }
+
     func relatedProducts(productID: Int64) async throws -> [APIProductSummary] {
         guard let api else { throw APIClientError.missingBaseURL }
         return try await api.discovery.relatedProducts(productID: productID, limit: 10)

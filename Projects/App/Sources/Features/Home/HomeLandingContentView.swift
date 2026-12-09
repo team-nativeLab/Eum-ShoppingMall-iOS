@@ -58,8 +58,18 @@ struct HomeLandingContentView: View {
                     }
                 }
 
-                recommendedSection(content.recommendedProducts)
-                bestSellerSection(content.bestSellerProducts)
+                // Hide empty product sections; when the store has no products yet, show one notice instead.
+                if content.recommendedProducts.isEmpty && content.bestSellerProducts.isEmpty {
+                    emptyProductsNotice
+                        .padding(.horizontal, EUMSpacing.homeContentInset)
+                } else {
+                    if !content.recommendedProducts.isEmpty {
+                        recommendedSection(content.recommendedProducts)
+                    }
+                    if !content.bestSellerProducts.isEmpty {
+                        bestSellerSection(content.bestSellerProducts)
+                    }
+                }
                 quoteBanner
                     .padding(.horizontal, EUMSpacing.homeContentInset)
             }
@@ -69,6 +79,26 @@ struct HomeLandingContentView: View {
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await onRefresh() }
+    }
+
+    private var emptyProductsNotice: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "shippingbox")
+                .font(.system(size: 28, weight: .regular))
+                .foregroundStyle(EUMColor.text3SwiftUI)
+                .accessibilityHidden(true)
+            Text("상품을 준비하고 있어요")
+                .font(EUMTypography.labelMedium)
+                .foregroundStyle(EUMColor.text1SwiftUI)
+            Text("곧 다양한 안전용품을 만나보실 수 있어요.")
+                .font(EUMTypography.bodySmall)
+                .foregroundStyle(EUMColor.text2SwiftUI)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 32)
+        .eumCardBackground()
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("home-empty-products")
     }
 
     private func recommendedSection(_ products: [HomeProduct]) -> some View {
