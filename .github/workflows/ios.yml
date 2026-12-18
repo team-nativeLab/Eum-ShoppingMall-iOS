@@ -105,6 +105,8 @@ jobs:
           ')"
           echo "id=$simulator_id" >> "$GITHUB_OUTPUT"
           echo "Selected iPhone simulator: $simulator_id"
+      - name: Install dependencies
+        run: tuist install
       - name: Generate project
         run: tuist generate --no-open
       # Pull requests build every target (UI tests included) but run only unit tests to keep
