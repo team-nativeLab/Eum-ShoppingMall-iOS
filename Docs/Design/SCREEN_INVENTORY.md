@@ -1,6 +1,6 @@
 # Screen Inventory
 
-Page: `06 Design — App` (`178:345`). Frame bounds below were refreshed from Figma MCP metadata on 2026-11-08. They describe design frames, not device viewport heights. The inventory includes 120 top-level app screen frames; wrapper cards and Flow frames are excluded.
+Page: `06 Design — App` (`178:345`). Frame bounds below were refreshed from live Figma MCP metadata on 2027-01-01. They describe design frames, not device viewport heights. The inventory includes 123 app screen frames; wrapper cards and two Flow-only frames are excluded.
 
 | Node ID | Screen | Frame |
 |---|---|---|
@@ -95,6 +95,9 @@ Page: `06 Design — App` (`178:345`). Frame bounds below were refreshed from Fi
 | 879:8767 | A-43 1:1 문의 작성 | 390 × 844 pt |
 | 879:8789 | A-44 상품 문의 작성 | 390 × 844 pt |
 | 879:8811 | A-45 문의 등록 완료 | 390 × 844 pt |
+| 1249:9196 | A-46 주소 검색 · HF | 390 × 844 pt |
+| 1249:9283 | A-47 배송 요청사항 · HF | 390 × 844 pt |
+| 1249:9377 | A-48 상품 필터 · HF | 390 × 844 pt |
 | 879:8887 | 리뷰-전체 리뷰 · HF | 390 × 844 pt |
 | 879:8904 | A-50 신청 접수 완료 | 390 × 844 pt |
 | 879:44641 | A-51 신청 상세 | 390 × 844 pt |
