@@ -32,6 +32,7 @@ let project = Project(
             ]),
             resources: ["Projects/App/Resources/**"],
             buildableFolders: ["Projects/App/Sources"],
+            dependencies: [.external(name: "Kingfisher")],
             settings: .settings(base: [
                 "CODE_SIGNING_ALLOWED": "NO",
                 "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",

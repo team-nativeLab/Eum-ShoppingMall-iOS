@@ -1,3 +1,4 @@
+import Kingfisher
 import SwiftUI
 
 /// Turns a server image path into a loadable URL.
@@ -21,24 +22,30 @@ enum EUMImageURL {
     }
 }
 
-/// Loads a remote product image and shows `placeholder` while loading, on failure, or when there is no URL.
+/// Loads a remote product image through Kingfisher (memory + disk cache, downsampling) and shows
+/// `placeholder` while loading, on failure, or when there is no URL.
 struct EUMRemoteImage<Placeholder: View>: View {
+    /// Longest edge, in pixels, an image is decoded at. Keeps large originals from filling memory.
+    private static var maxPixelSide: CGFloat { 1200 }
+
     let url: URL?
     @ViewBuilder let placeholder: () -> Placeholder
 
+    @State private var didFail = false
+
     var body: some View {
-        if let url {
-            AsyncImage(url: url, transaction: Transaction(animation: .easeOut(duration: 0.2))) { phase in
-                if case let .success(image) = phase {
-                    image
-                        .resizable()
-                        .scaledToFill()
-                } else {
-                    placeholder()
-                }
-            }
+        if let url, !didFail {
+            KFImage(url)
+                .setProcessor(DownsamplingImageProcessor(size: CGSize(width: Self.maxPixelSide, height: Self.maxPixelSide)))
+                .cacheOriginalImage()
+                .fade(duration: 0.2)
+                .placeholder { placeholder() }
+                .onFailure { _ in didFail = true }
+                .resizable()
+                .scaledToFill()
         } else {
             placeholder()
+                .onChange(of: url) { didFail = false }
         }
     }
 }
