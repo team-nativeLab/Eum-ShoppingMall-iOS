@@ -84,6 +84,50 @@ struct ReturnHistoryItem: Identifiable, Equatable {
             rejectionReason: "상품 준비가 시작되어 취소가 어렵습니다."
         )
     ]
+
+    static let latestFigmaSamples = [
+        ReturnHistoryItem(
+            id: "return-withdrawn",
+            kind: .returnRequest,
+            status: .withdrawn,
+            orderDate: "0000.00.00",
+            orderNumber: "0000000000",
+            productName: "제품명",
+            priceAndQuantity: "₩00,000 · 1개",
+            refundAmount: "₩00,000"
+        ),
+        ReturnHistoryItem(
+            id: "return-collecting",
+            kind: .returnRequest,
+            status: .collecting,
+            orderDate: "0000.00.00",
+            orderNumber: "0000000000",
+            productName: "제품명",
+            priceAndQuantity: "₩00,000 · 1개",
+            refundAmount: "₩00,000"
+        ),
+        ReturnHistoryItem(
+            id: "exchange-complete",
+            kind: .exchange,
+            status: .exchangeComplete,
+            orderDate: "0000.00.00",
+            orderNumber: "0000000000",
+            productName: "제품명",
+            priceAndQuantity: "₩00,000 · 1개",
+            refundAmount: "₩00,000"
+        ),
+        ReturnHistoryItem(
+            id: "cancel-rejected",
+            kind: .cancellation,
+            status: .rejected,
+            orderDate: "0000.00.00",
+            orderNumber: "0000000000",
+            productName: "제품명",
+            priceAndQuantity: "₩00,000 · 1개",
+            refundAmount: "₩00,000",
+            rejectionReason: "상품 준비가 시작되어 취소가 어렵습니다."
+        )
+    ]
 }
 
 @MainActor
@@ -99,10 +143,10 @@ final class ReturnHistoryViewModel: ObservableObject {
 
     /// Debug-only states for the A-19l filter frames and the list after a withdrawal.
     private func applyDebugState() {
+        if DebugLaunchState.matches("A-19l", "A-19l-w") { items = ReturnHistoryItem.latestFigmaSamples }
         if DebugLaunchState.matches("A-19l-c") { selectedFilter = .cancellation }
         if DebugLaunchState.matches("A-19l-r") { selectedFilter = .returnRequest }
         if DebugLaunchState.matches("A-19l-x") { selectedFilter = .exchange }
-        if DebugLaunchState.matches("A-19l-w"), !items.isEmpty { items[0].status = .withdrawn }
     }
 
     var filteredItems: [ReturnHistoryItem] {
