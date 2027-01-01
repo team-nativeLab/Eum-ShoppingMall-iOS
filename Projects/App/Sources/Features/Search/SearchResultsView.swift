@@ -38,8 +38,32 @@ final class SearchResultsViewModel: ObservableObject {
         self.searchProducts = searchProducts ?? (CatalogRepository.usesLocalSamples
             ? nil : { try await CatalogRepository().search(query: $0) })
         hasNoResults = Self.isEmptyResultQuery(searchQuery)
-        self.products = Array(products.prefix(4).enumerated()).map { index, product in
-            HomeProduct(
+        let isFigmaA06bPreview = DebugLaunchState.matches("A-06b")
+        self.products = Array(products.prefix(4).enumerated()).map { index, product -> HomeProduct in
+            if isFigmaA06bPreview {
+                let price: String?
+                switch index {
+                case 0: price = "₩18,000"
+                case 3: price = nil
+                default: price = "₩00,000"
+                }
+
+                return HomeProduct(
+                    id: product.id,
+                    title: "제품명",
+                    price: price,
+                    imageName: product.imageName,
+                    isFavorite: product.isFavorite,
+                    isSoldOut: false,
+                    isPriceHidden: index == 3,
+                    rating: 0,
+                    reviewCount: 0,
+                    originalPrice: index == 0 ? "₩22,000" : nil,
+                    discountPercentage: index == 0 ? 18 : nil
+                )
+            }
+
+            return HomeProduct(
                 id: product.id,
                 title: product.title,
                 price: product.price,
@@ -116,6 +140,8 @@ struct SearchResultsView: View {
 
     private let categories = ["전체", "개인보호장비", "작업복/유니폼", "산업 현장용품"]
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+
+    private var isFigmaA06bPreview: Bool { DebugLaunchState.matches("A-06b") }
 
     init(
         searchText: Binding<String>,
@@ -196,7 +222,6 @@ struct SearchResultsView: View {
             .padding(.trailing, 4)
             .frame(height: 44)
             .background(EUMColor.backgroundSwiftUI, in: Capsule())
-            .overlay(Capsule().stroke(EUMColor.text1SwiftUI, lineWidth: 1.5))
 
             Button("취소", action: onCancel)
                 .font(EUMTypography.bodyMedium)
@@ -251,7 +276,7 @@ struct SearchResultsView: View {
                     Button {
                         viewModel.selectedCategory = category
                     } label: {
-                        Text(category == "전체" ? "전체 \(viewModel.visibleProducts.count)" : category)
+                        Text(categoryLabel(for: category))
                             .font(EUMTypography.labelMedium)
                             .tracking(-0.07)
                             .foregroundStyle(isSelected ? EUMColor.inverseSwiftUI : EUMColor.text2SwiftUI)
@@ -273,7 +298,7 @@ struct SearchResultsView: View {
 
     private var resultsToolbar: some View {
         HStack(spacing: 16) {
-            Text("'\(searchText)' 검색 결과 \(viewModel.visibleProducts.count)개")
+            Text("'\(searchText)' 검색 결과 \(resultCountText)개")
                 .font(EUMTypography.bodySmall)
                 .tracking(-0.07)
                 .foregroundStyle(EUMColor.text2SwiftUI)
@@ -328,6 +353,15 @@ struct SearchResultsView: View {
         .frame(height: 48)
     }
 
+    private var resultCountText: String {
+        isFigmaA06bPreview ? "00" : "\(viewModel.visibleProducts.count)"
+    }
+
+    private func categoryLabel(for category: String) -> String {
+        if isFigmaA06bPreview { return "\(category) 00" }
+        return category == "전체" ? "전체 \(viewModel.visibleProducts.count)" : category
+    }
+
     private var productGrid: some View {
         LazyVGrid(columns: columns, alignment: .leading, spacing: 24) {
             ForEach(viewModel.visibleProducts) { product in
@@ -343,6 +377,7 @@ struct SearchResultsView: View {
                     reviewCount: product.reviewCount,
                     originalPrice: product.originalPrice,
                     discountPercentage: product.discountPercentage,
+                    reservesPriceRows: isFigmaA06bPreview,
                     hiddenPriceBadgeTitle: "견적 상품",
                     isFavorite: product.isFavorite,
                     onFavoriteTap: {
