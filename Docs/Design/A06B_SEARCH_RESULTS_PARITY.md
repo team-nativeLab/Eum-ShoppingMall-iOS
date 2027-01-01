@@ -1,26 +1,23 @@
-# A-06b Search Results Parity
+# A-06b 검색 결과 대조
 
-- Figma frame: [A-06b 검색 결과 · HF](https://www.figma.com/design/N3Ic9TfSnUBVMgAuayBVly?node-id=180-1511), 390 × 844 pt.
-- Simulator: iPhone 18 Pro, iOS 27.0, 402 × 874 pt (1206 × 2622 px capture).
-- Capture: [A06b-search-results.png](../Screenshots/A06b-search-results.png).
-- Entry: submit a query from the A-06 search screen or select a recent/popular term. The capture used a temporary launch argument to open the same results state; the argument-based preview code was removed before commit.
+- Figma 화면: [A-06b 검색 결과 · HF](https://www.figma.com/design/N3Ic9TfSnUBVMgAuayBVly?node-id=180-1511), 390 × 844pt
+- 확인 기기: iPhone 18 Pro 시뮬레이터, iOS 27.0
+- 캡처: [A06b-search-results.png](../Screenshots/A06b-search-results.png)
+- 진입: `-debug-screen A-06b`
 
-## Comparison
+## Figma 확인 화면
 
-- The results header, horizontal category chips, result/sort/filter row, two-column product grid, quote-product badge, and fixed bottom navigation follow Figma node `180:1511`.
-- Reused `EUMProductCard`, `EUMTabBar`, and existing back, search, grid, favorite, placeholder, and tab assets. Added the Figma circle-x, arrow-up-down, and 16 × 16 pt filter SVG assets to the Asset Catalog.
-- The screenshot exposed that the shared product placeholder was scaling to fill each product image. It now renders at the Figma 32 × 32 pt size over the existing placeholder gradient with its source gray color preserved.
-- Figma is 390 × 844 pt; the simulator is 402 × 874 pt. The wider frame shows a different amount of the horizontally scrolling category chips. The native top safe area is taller than Figma's 44 pt system bar, shifting the content below the top bar downward; the bottom tab bar remains anchored above the system home-indicator region.
+- A-06b 디버그 화면은 `전체 00`, 각 카테고리 `00`, 검색 결과 `00개`와 자리표시 상품명·가격을 표시합니다.
+- 첫 상품의 할인 전 가격 `₩22,000`, 할인율 `18%`, 판매가 `₩18,000`과 네 번째 견적 상품도 Figma 표시값에 맞춥니다.
+- 가격 영역을 두 줄로 유지해 일반 가격·할인 가격·견적 문의 카드 높이를 Figma에 맞춥니다.
+- 검색창은 Figma와 같이 흰색 채움만 사용하고 검은 외곽선을 표시하지 않습니다.
+- 이 표시값은 A-06b Figma 확인 화면에만 적용합니다. 일반 검색 결과와 서버 검색 값은 그대로 사용합니다.
+- 상품 카드, 탭 바, 검색·정렬·필터·찜 아이콘은 기존 디자인 시스템과 에셋을 재사용합니다.
+- 기기 화면은 402 × 874pt이고 Figma 프레임은 390 × 844pt입니다. iOS 상태 영역 높이 차이로 검색 결과가 시작되는 세로 위치와 가로 칩 노출 폭은 달라집니다.
 
-## Mock behavior and limits
+## 검증
 
-- This screen displays four local mock products. The fourth is presented as a quote product to match the Figma state. Product names, prices, category counts, and result count remain Figma placeholder values; this screen does not query a backend.
-- Category chips update their selected appearance. The filter menu filters priced and quote products; the sort menu exposes the project list's current sort choices. Prototype interaction edges for this frame were unavailable, so these controls are mock interactions rather than confirmed server behavior.
-- The app's accessibility hierarchy could not be captured because the installed Xcode is missing `SimulatorKit.framework`; visual review used simulator screenshots instead.
-
-## Verification
-
-- `tuist generate --no-open`: passed.
-- `swiftlint lint --strict`: passed, 0 violations.
-- `xcodebuild test -workspace EumShoppingMall.xcworkspace -scheme EumShoppingMall -destination 'platform=iOS Simulator,id=2AA5B084-D480-4D16-B95D-3A524ACBEF88' CODE_SIGNING_ALLOWED=NO`: passed, 3 tests, 0 failures.
-- XcodeBuildMCP simulator build and launch on iOS 27.0: passed; results-screen screenshot captured and reviewed against the Figma frame.
+- `tuist install` 및 `tuist generate --no-open` 성공
+- iPhone 18 Pro / iOS 27.0 시뮬레이터에서 A-06b 화면 확인 UI 테스트 통과
+- 검색 결과 모델 단위 테스트 6개 통과
+- SwiftLint strict: 292개 Swift 파일, 위반 0건
