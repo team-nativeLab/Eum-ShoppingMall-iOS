@@ -2,6 +2,34 @@ import XCTest
 
 final class ReturnFlowUITests: XCTestCase {
     @MainActor
+    func testLatestFigmaReturnHistoryDefaultState() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-debug-screen", "A-19l"]
+        app.launchWithLocalData()
+
+        XCTAssertTrue(app.staticTexts["취소/반품/교환 내역"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["return-history-status-return-withdrawn"].exists)
+        XCTAssertTrue(app.staticTexts["0000.00.00"].exists)
+        XCTAssertTrue(app.staticTexts["제품명"].exists)
+        XCTAssertFalse(app.buttons["신청 철회"].exists)
+        XCTAssertTrue(app.buttons["전체"].isSelected)
+        capture(app, name: "A19l-return-history")
+    }
+
+    @MainActor
+    func testLatestFigmaReturnHistoryAfterWithdrawalState() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-debug-screen", "A-19l-w"]
+        app.launchWithLocalData()
+
+        XCTAssertTrue(app.staticTexts["취소/반품/교환 내역"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["return-history-status-return-withdrawn"].exists)
+        XCTAssertFalse(app.buttons["신청 철회"].exists)
+        XCTAssertTrue(app.buttons["전체"].isSelected)
+        capture(app, name: "A19l-after-withdrawal-figma")
+    }
+
+    @MainActor
     func testHubOrderSelectionAndAllRequestKindsReturnToSelectedOrder() {
         let app = launchHub()
         capture(app, name: "A19c-return-hub")

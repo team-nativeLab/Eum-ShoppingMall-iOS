@@ -50,6 +50,8 @@ struct ReturnHistoryCard: View {
                 EUMButton(title: "신청 철회", kind: .ghost, size: .small, action: onWithdraw)
             } else if item.status == .rejected {
                 EUMButton(title: "반려 사유 보기", kind: .secondary, size: .small, action: onRejectionReason)
+            } else if item.status == .withdrawn {
+                Color.clear.frame(height: 36).accessibilityHidden(true)
             }
         }
         .padding(16)

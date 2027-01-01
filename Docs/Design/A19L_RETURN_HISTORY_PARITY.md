@@ -1,22 +1,32 @@
-# A-19l Return History Parity
+# A-19l 취소·반품·교환 내역
 
-- Figma frame: `353:3725` (390 × 1006 pt)
-- Simulator: iPhone 18 Pro, iOS 27; capture [`A19l-return-history.png`](../Screenshots/A19l-return-history.png)
-- Entry points: My Page → 취소·반품·교환 내역; 주문내역 → 취소·반품
-- Implementation: SwiftUI view, card/filter components, and `ReturnHistoryViewModel`.
+- 최신 Figma 화면: `879:45201`, `879:45202` (390 × 1006 pt)
+- 시뮬레이터: iPhone 17 Pro, iOS 26.5; 캡처 [`A19l-return-history.png`](../Screenshots/A19l-return-history.png)
+- 진입 경로: 마이페이지 → 취소·반품·교환 내역; 주문내역 → 취소·반품
+- 구현: 화면, 카드·필터 구성요소, `ReturnHistoryViewModel`
 
-## Implemented
+## 구현 상태
 
-- Four filter chips: 전체, 취소, 반품, 교환.
-- Four mock request cards matching the Figma states: 반품요청, 회수중, 교환완료, 반려.
-- Each card includes order date and number, request kind, product placeholder, price/quantity, and expected refund amount.
-- Request detail and withdrawal actions show local service-unavailable feedback; rejection reason opens the mock reason text.
-- The shared product placeholder is rendered at 32 × 32 pt over the Figma 64 × 64 pt gradient tile.
+- 전체·취소·반품·교환 필터 네 개를 표시합니다.
+- 최신 Figma 기본 화면은 전체 필터에서 철회완료, 회수중, 교환완료, 반려 상태를 보여 줍니다.
+- 기본 화면의 날짜·상품·금액은 Figma 자리표시 값이며, 신청 중인 반품 샘플은 철회 흐름 검증용으로 별도 유지합니다.
+- 철회완료 첫 카드에는 숨겨진 36 pt 액션 영역이 남아 있어 카드 높이 224 pt를 유지합니다.
+- 철회 후 화면도 자리표시 데이터와 전체 필터를 사용합니다.
+- 각 카드에는 주문 날짜와 번호, 신청 종류, 상품 자리표시, 가격·수량, 환불 예정 금액을 표시합니다.
+- 신청 상세와 철회 동작은 서버 미연결 안내를 표시하며, 반려 사유 버튼은 목업 사유를 엽니다.
+- 공용 상품 자리표시는 Figma의 64 × 64 pt 타일 안에 32 × 32 pt로 표시합니다.
 
-## Visual review
+## 시각 확인
 
-The simulator screenshot was reviewed against the Figma frame. The top bar, 36 pt filter chips, 12 pt card spacing, 16 pt card insets, 64 pt product tiles, and card action rows follow the measured layout. The simulator is shorter than the 1006 pt frame, so the fourth card continues below the initial viewport and remains scrollable.
+시뮬레이터 캡처 [`A19l-return-history.png`](../Screenshots/A19l-return-history.png)와 [`A19l-after-withdrawal.png`](../Screenshots/A19l-after-withdrawal.png)을 최신 Figma와 대조했습니다. 상단 바, 36 pt 필터, 카드 사이 12 pt 간격, 카드 안쪽 16 pt 여백, 64 pt 상품 타일, 액션 영역 높이를 맞췄습니다. 시뮬레이터 화면은 Figma보다 짧아 네 번째 카드는 아래로 이어지며 스크롤할 수 있습니다.
 
-## Scope and limitations
+## 검증
 
-Request data and rejection reason are mock values. Filtering works locally. Request detail, request withdrawal, live refund amounts, and service updates require backend integration.
+- SwiftLint strict: 291개 Swift 파일, 위반 0건
+- Tuist: 의존성 설치와 `tuist generate --no-open` 성공
+- iPhone 17 Pro 시뮬레이터: 기본 화면·철회 후 화면 확인과 신청 철회 흐름 UI 테스트 3개 통과
+- 기존 `CatalogRepository`와 `CheckoutPaymentFlow`에서 Swift 6 주 격리 경고 2건이 출력됐습니다. 이번 변경과 무관합니다.
+
+## 범위 및 제한
+
+신청 데이터와 반려 사유는 목업 값입니다. 필터는 로컬에서 동작합니다. 신청 상세, 실제 철회 처리, 환불 금액 및 상태 갱신은 서버 연결이 필요합니다.
