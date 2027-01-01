@@ -130,6 +130,7 @@ struct CartView: View {
                     ForEach(orderedItems) { item in
                         CartItemRow(
                             item: item,
+                            layout: rowLayout,
                             onToggleSelection: { Task { presentedMessage = await viewModel.toggleSelection(itemID: item.id) } },
                             onQuantityChange: { delta in
                                 Task { presentedMessage = await viewModel.changeQuantity(itemID: item.id, by: delta) }
@@ -153,6 +154,7 @@ struct CartView: View {
                     ForEach(viewModel.items.filter(\.isQuoteProduct)) { quoteItem in
                         CartItemRow(
                             item: quoteItem,
+                            layout: rowLayout,
                             onToggleSelection: { Task { presentedMessage = await viewModel.toggleSelection(itemID: quoteItem.id) } },
                             onQuantityChange: { delta in
                                 Task { presentedMessage = await viewModel.changeQuantity(itemID: quoteItem.id, by: delta) }
@@ -181,6 +183,10 @@ struct CartView: View {
 
     private var orderedItems: [CartItem] {
         viewModel.items.filter { !$0.isQuoteProduct }
+    }
+
+    private var rowLayout: CartItemRow.Layout {
+        presentation == .standard ? .standard : .mixedPricing
     }
 
     private func groupHeader(title: String) -> some View {
