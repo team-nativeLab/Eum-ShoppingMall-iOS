@@ -16,12 +16,13 @@
 
 ## Empty state update · A-16e
 
-- Figma frame: `927:44328` (390 × 1114 pt)
-- Empty-state capture: [`A16e-order-history-filter-empty.png`](../Screenshots/A16e-order-history-filter-empty.png)
-- An actually empty order collection hides the filters and period selector, centers the `SearchEmpty` icon and explanatory copy, and shows the primary `상품 둘러보기` action.
-- A filter with no matching orders keeps its selected filters visible and shows the same message and active action below them.
-- `상품 둘러보기` opens the existing `전체 제품` list. Back returns to the prior order history and keeps its selected filter.
-- UI coverage exercises the empty `배송준비` filter, product list route, return path, and enabled CTA; unit coverage exercises a truly empty order collection.
+- 피그마 프레임: `927:44328` (390 × 1114pt)
+- 실제 주문 내역이 비어 있는 상태: [`A16e-order-history-empty.png`](../Screenshots/A16e-order-history-empty.png)
+- 필터 결과가 비어 있는 상태: [`A16e-order-history-filter-empty.png`](../Screenshots/A16e-order-history-filter-empty.png)
+- 실제 주문 내역이 비면 필터와 기간 선택기를 숨기고 `SearchEmpty` 아이콘, 안내 문구, `상품 둘러보기` 버튼을 화면 가운데에 배치합니다.
+- 선택한 필터에 해당하는 주문만 없으면 필터와 기간 선택기를 유지하고 같은 빈 상태 안내와 버튼을 목록 아래에 표시합니다.
+- `상품 둘러보기`는 기존 `전체 제품` 목록을 열고, 뒤로 돌아오면 주문 내역 화면으로 복귀합니다.
+- UI 테스트는 두 빈 상태를 각각 캡처하고, 실제 빈 상태에서 필터와 기간 선택기가 숨겨지는지 확인합니다. 주문 목록 비어 있음은 단위 테스트에서도 확인합니다.
 
 ## Visual review
 
