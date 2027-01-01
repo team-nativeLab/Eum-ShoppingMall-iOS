@@ -165,4 +165,4 @@ A-49 and A-54 through A-57 have current simulator captures with their sample-dat
 
 ## All reviews (#260)
 
-Figma node `879:8887` is now included in the 120-frame inventory and its list layout, local filters/sorting, product-detail return route and simulator capture are documented in [PRODUCT_REVIEWS_LIST_PARITY.md](PRODUCT_REVIEWS_LIST_PARITY.md). Review records remain local sample content.
+Figma node `879:8887` is now included in the 123-frame inventory and its list layout, local filters/sorting, product-detail return route and simulator capture are documented in [PRODUCT_REVIEWS_LIST_PARITY.md](PRODUCT_REVIEWS_LIST_PARITY.md). Review records remain local sample content.
