@@ -52,7 +52,7 @@ struct CartItemRow: View {
                 }
                 .buttonStyle(.plain)
 
-                // Figma bottom row: 54 pt with a struck-through price, 48 pt otherwise (8 pt top padding included).
+                // Figma bottom row: standard 50/44 pt; mixed-price 54/48 pt (includes 8 pt top padding).
                 HStack {
                     priceView
                     Spacer(minLength: 4)
