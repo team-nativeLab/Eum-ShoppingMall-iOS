@@ -20,6 +20,7 @@ struct EUMProductCard: View {
     var reviewCount: Int?
     var originalPrice: String?
     var discountPercentage: Int?
+    var reservesPriceRows = false
     var hiddenPriceBadgeTitle = "금액 미표시"
     var isFavorite = false
     var showsFavoriteButton = true
@@ -91,9 +92,19 @@ struct EUMProductCard: View {
                     }
 
                     if isPriceHidden {
-                        Text("가격 문의")
-                            .font(EUMTypography.bodySmall)
-                            .foregroundStyle(EUMColor.text2SwiftUI)
+                        if reservesPriceRows {
+                            VStack(alignment: .leading, spacing: 0) {
+                                Color.clear.frame(height: 22)
+                                Text("가격 문의")
+                                    .font(EUMTypography.bodySmall)
+                                    .foregroundStyle(EUMColor.text2SwiftUI)
+                                    .frame(height: 22, alignment: .leading)
+                            }
+                        } else {
+                            Text("가격 문의")
+                                .font(EUMTypography.bodySmall)
+                                .foregroundStyle(EUMColor.text2SwiftUI)
+                        }
                     } else if let price {
                         if let originalPrice, let discountPercentage {
                             VStack(alignment: .leading, spacing: 0) {
@@ -101,7 +112,7 @@ struct EUMProductCard: View {
                                     .font(EUMTypography.labelExtraSmall)
                                     .strikethrough()
                                     .foregroundStyle(EUMColor.text3SwiftUI)
-                                    .frame(height: 20, alignment: .leading)
+                                    .frame(height: reservesPriceRows ? 22 : 20, alignment: .leading)
 
                                 HStack(spacing: 2) {
                                     Text("\(discountPercentage)%")
@@ -112,6 +123,15 @@ struct EUMProductCard: View {
                                 .tracking(-0.08)
                                 .foregroundStyle(isSoldOut ? EUMColor.text3SwiftUI : Color(red: 219 / 255, green: 33 / 255, blue: 41 / 255))
                                 .frame(height: 22, alignment: .leading)
+                            }
+                        } else if reservesPriceRows {
+                            VStack(alignment: .leading, spacing: 0) {
+                                Color.clear.frame(height: 22)
+                                Text(price)
+                                    .font(Font.custom(EUMFontName.bold, size: 16, relativeTo: .body))
+                                    .tracking(-0.08)
+                                    .foregroundStyle(isSoldOut ? EUMColor.text3SwiftUI : EUMColor.text1SwiftUI)
+                                    .frame(height: 22, alignment: .leading)
                             }
                         } else {
                             Text(price)
