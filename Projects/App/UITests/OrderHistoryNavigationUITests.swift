@@ -28,4 +28,22 @@ final class OrderHistoryNavigationUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["주문 내역이 없습니다"].waitForExistence(timeout: 5))
         XCTAssertTrue(browseProductsButton.exists)
     }
+
+    @MainActor
+    func testTrueEmptyOrderHistoryMatchesA16eFigma() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-debug-screen", "A-16e"]
+        app.launch()
+
+        XCTAssertTrue(app.staticTexts["주문내역"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["주문 내역이 없습니다"].exists)
+        XCTAssertTrue(app.buttons["order-history-browse-products"].exists)
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "order-history-filter-")).count, 0)
+        XCTAssertFalse(app.buttons["조회 기간, 최근 3개월"].exists)
+
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "A16e-order-history-empty"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
 }
