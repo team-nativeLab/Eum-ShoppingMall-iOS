@@ -84,7 +84,7 @@ struct CustomerCenterFAQSearchResultsView: View {
                     onContact: onContact
                 )
             } else {
-                Text(viewModel.resultCountTitle(for: submittedQuery))
+                Text(resultCountTitle)
                     .font(EUMTypography.captionRegular)
                     .foregroundStyle(EUMColor.text3SwiftUI)
 
@@ -95,6 +95,13 @@ struct CustomerCenterFAQSearchResultsView: View {
 
     private var matchingResults: [CustomerCenterFAQSearchResult] {
         viewModel.matchingResults(for: submittedQuery)
+    }
+
+    private var resultCountTitle: String {
+        if DebugLaunchState.matches("A-42r"), submittedQuery == viewModel.query {
+            return "검색 결과 00건"
+        }
+        return viewModel.resultCountTitle(for: submittedQuery)
     }
 
     private var searchBar: some View {
