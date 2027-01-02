@@ -90,8 +90,16 @@ struct ProfileEditView: View {
                 ProfileEditField(title: "이메일", text: .constant(viewModel.email), isDisabled: true)
                 ProfileEditField(title: "이름", text: $viewModel.name)
                 HStack(alignment: .bottom, spacing: 8) {
-                    ProfileEditField(title: "휴대폰 번호", text: $viewModel.phoneNumber)
+                    ProfileEditField(
+                        title: "휴대폰 번호",
+                        text: $viewModel.phoneNumber,
+                        isDisabled: !viewModel.allowsPhoneNumberChange
+                    )
                     EUMButton(title: "변경", kind: .secondary, size: .medium) {
+                        guard viewModel.allowsPhoneNumberChange else {
+                            presentedMessage = "현재 서버는 휴대폰 본인인증을 지원하지 않아 번호를 변경할 수 없습니다."
+                            return
+                        }
                         isPhoneChangePresented = true
                     }
                     .fixedSize(horizontal: true, vertical: false)
