@@ -9,7 +9,11 @@ final class CheckoutPaymentFlow: ObservableObject {
 
     private let session: CheckoutSession
 
-    init(session: CheckoutSession = .shared) {
+    init() {
+        self.session = .shared
+    }
+
+    init(session: CheckoutSession) {
         self.session = session
     }
 

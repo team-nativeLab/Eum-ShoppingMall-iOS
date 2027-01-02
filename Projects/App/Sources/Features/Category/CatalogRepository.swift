@@ -26,7 +26,11 @@ struct CatalogRepository {
 
     private let catalog: CatalogAPI?
 
-    init(catalog: CatalogAPI? = AppServices.shared.api?.catalog) {
+    init() {
+        self.catalog = AppServices.shared.api?.catalog
+    }
+
+    init(catalog: CatalogAPI?) {
         self.catalog = catalog
     }
 
