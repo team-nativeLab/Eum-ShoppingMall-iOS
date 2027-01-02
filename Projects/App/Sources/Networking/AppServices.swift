@@ -53,10 +53,10 @@ final class AppServices {
         return try await api.reviews.reviews(productID: productID, sort: "latest", size: size).content
     }
 
-    func updateMyProfile(name: String, phone: String?) async throws -> APIMemberProfile {
+    func updateMyProfile(name: String) async throws -> APIMemberProfile {
         guard let api, let authSession else { throw APIClientError.missingBaseURL }
         let profile = try await authSession.authorized { token in
-            try await api.member.updateProfile(name: name, phone: phone, accessToken: token)
+            try await api.member.updateProfile(name: name, accessToken: token)
         }
         await AccountStore.shared.reload()
         return profile

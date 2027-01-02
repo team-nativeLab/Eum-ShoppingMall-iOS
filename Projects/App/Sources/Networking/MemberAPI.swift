@@ -13,12 +13,8 @@ struct MemberAPI {
         )
     }
 
-    func updateProfile(
-        name: String,
-        phone: String?,
-        accessToken: String
-    ) async throws -> APIMemberProfile {
-        let body = APIProfileUpdateRequest(name: name, phone: phone)
+    func updateProfile(name: String, accessToken: String) async throws -> APIMemberProfile {
+        let body = APIProfileUpdateRequest(name: name)
         let request = try APIRequest<APIMemberProfile>.json(
             path: "api/v1/me",
             method: .patch,
@@ -81,7 +77,6 @@ struct APIMemberProfile: Decodable {
 
 struct APIProfileUpdateRequest: Encodable {
     let name: String
-    let phone: String?
 }
 
 struct APIPasswordChangeRequest: Encodable {
